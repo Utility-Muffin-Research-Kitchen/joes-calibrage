@@ -485,7 +485,9 @@ static int copy_file_overwrite(const char *src, const char *dst)
 
 /* The MLP1 stick calibration persists as a JSON profile (consumed by Leaf's
    input proxy), not the stock joypad.config. Path mirrors the proxy's reader:
-   $USERDATA_PATH/input/loong-gamepad-calibration.json. */
+   $USERDATA_PATH/input/ and the platform's profile_name
+   (loong-gamepad-calibration.json on stock, leaf-gamepad-calibration.json on
+   xylem). */
 static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size)
 {
     char dir[JC_PATH_MAX];
@@ -504,7 +506,7 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
     }
 
     char active[JC_PATH_MAX];
-    if (join_path(active, sizeof(active), dir, "loong-gamepad-calibration.json") != 0) {
+    if (join_path(active, sizeof(active), dir, jc_platform_current()->profile_name) != 0) {
         set_err(err, err_size, T("Profile path too long."));
         return -1;
     }
@@ -517,7 +519,7 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
         if ((size_t)snprintf(first, sizeof(first), "%s.first.bak", active) < sizeof(first))
             copy_file_if_missing(active, first);
         if (join_path(previous, sizeof(previous), dir,
-                      "loong-gamepad-calibration.previous.json") == 0)
+                      jc_platform_current()->profile_previous_name) == 0)
             copy_file_overwrite(active, previous);
     }
 
@@ -530,9 +532,9 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
         "{\n"
         "  \"version\": 1,\n"
         "  \"platform\": \"mlp1\",\n"
-        "  \"device_name\": \"Loong Gamepad\",\n"
+        "  \"device_name\": \"%s\",\n"
         "  \"source\": { \"kind\": \"evdev\", \"abs_x\": \"ABS_X\", \"abs_y\": \"ABS_Y\", "
-        "\"declared_min\": -32768, \"declared_max\": 32767 },\n"
+        "\"declared_min\": %d, \"declared_max\": %d },\n"
         "  \"left\": {\n"
         "    \"x_min\": %d, \"x_max\": %d,\n"
         "    \"y_min\": %d, \"y_max\": %d,\n"
@@ -549,6 +551,8 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
         "  \"captured_at_unix\": %ld,\n"
         "  \"app_version\": \"0.1.0\"\n"
         "}\n",
+        jc_platform_current()->input_name,
+        jc_platform_current()->raw_min, jc_platform_current()->raw_max,
         cfg->x_min, cfg->x_max, cfg->y_min, cfg->y_max,
         cfg->x_zero, cfg->y_zero, cfg->center_noise,
         radius, radius, (long)time(NULL));
@@ -595,7 +599,7 @@ int jc_profile_load_mlp1(jc_config *out)
         snprintf(dir, sizeof(dir), "%s", jc_platform_current()->sd_userdata_root);
     }
     char active[JC_PATH_MAX];
-    if (join_path(active, sizeof(active), dir, "loong-gamepad-calibration.json") != 0)
+    if (join_path(active, sizeof(active), dir, jc_platform_current()->profile_name) != 0)
         return -1;
 
     FILE *f = fopen(active, "rb");

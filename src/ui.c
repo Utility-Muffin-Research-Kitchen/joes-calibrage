@@ -131,10 +131,25 @@ static ui_action show_main_menu(void)
         UI_ACTION_TEST, UI_ACTION_CAL_LEFT, UI_ACTION_CENTER,
         UI_ACTION_VALUES, UI_ACTION_RESTORE,
     };
+    /* A driver with no center to re-read (the MLP1 on xylem) */
+    cat_list_item items_fixed_center[] = {
+        CAT_LIST_ITEM(T("Test Stick"), NULL),
+        CAT_LIST_ITEM(T("Calibrate"), NULL),
+        CAT_LIST_ITEM(T("View Values"), NULL),
+        CAT_LIST_ITEM(T("Restore Backup"), NULL),
+    };
+    static const ui_action map_fixed_center[] = {
+        UI_ACTION_TEST, UI_ACTION_CAL_LEFT, UI_ACTION_VALUES, UI_ACTION_RESTORE,
+    };
 
     cat_list_item *items = dual ? items_dual : items_single;
     int count = 5;
     const ui_action *map = dual ? map_dual : map_single;
+    if (!dual && !jc_platform_current()->can_recenter) {
+        items = items_fixed_center;
+        count = 4;
+        map = map_fixed_center;
+    }
 
     cat_footer_item footer[] = {
         { .button = CAT_BTN_B, .label = T("Quit") },

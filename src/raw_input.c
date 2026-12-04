@@ -29,7 +29,6 @@
 #endif
 
 #define JC_MAX_PAUSED_PIDS 8
-#define JC_MLP1_INPUT_NAME "Loong Gamepad"
 
 static pid_t paused_pids[JC_MAX_PAUSED_PIDS];
 static int paused_pid_count = 0;
@@ -59,7 +58,8 @@ static int evdev_handler_event_num(const char *handlers)
     return -1;
 }
 
-/* Find the MLP1 "Loong Gamepad" evdev node by name in /proc/bus/input/devices.
+/* Find the MLP1 pad's evdev node by name (the platform's input_name: stock's
+   "Loong Gamepad", xylem's "retrogame_joypad") in /proc/bus/input/devices.
    The driver exposes two nodes: a physical one (Sysfs under /platform/) and a
    virtual uinput one (Sysfs under /virtual/). prefer_physical picks the physical
    node (raw calibration source); otherwise the virtual node (what apps see).
@@ -70,6 +70,8 @@ static int jc_mlp1_find_gamepad(bool prefer_physical, char *out, size_t out_size
     if (!f)
         return -1;
 
+    char quoted[96];
+    snprintf(quoted, sizeof(quoted), "\"%s\"", jc_platform_current()->input_name);
     char line[512];
     bool name_match = false;
     bool is_physical = false;
@@ -97,7 +99,7 @@ static int jc_mlp1_find_gamepad(bool prefer_physical, char *out, size_t out_size
         }
 
         if (strncmp(line, "N: Name=", 8) == 0) {
-            name_match = strstr(line, "\"" JC_MLP1_INPUT_NAME "\"") != NULL;
+            name_match = strstr(line, quoted) != NULL;
         } else if (strncmp(line, "S: Sysfs=", 9) == 0) {
             is_physical = strstr(line, "/platform/") != NULL;
         } else if (strncmp(line, "H: Handlers=", 12) == 0) {
