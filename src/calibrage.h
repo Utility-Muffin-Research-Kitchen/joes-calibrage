@@ -63,6 +63,11 @@ typedef struct {
     const char *profile_name;
     const char *profile_previous_name;
     bool can_recenter;
+    /* An SDL game controller mapping for the stick's own device, or NULL. The
+       app reads the board's pad directly (pak.json raw_input), and SDL's own
+       mapping for it goes by position, which swaps a Nintendo layout's A and
+       B; this one goes by the labels. */
+    const char *sdl_mapping;
 } jc_platform_info;
 
 /* The stick driver re-centers at boot and reports 0 inside its own deadzone, so
