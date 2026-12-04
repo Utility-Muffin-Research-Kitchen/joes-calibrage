@@ -4,6 +4,7 @@
 #include "catastrophe_widgets.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "calibrage.h"
 #include "i18n.h"
@@ -17,6 +18,11 @@ int main(int argc, char *argv[])
 
     /* Load translations (UMRK_LANGUAGE/JAWAKA_LANGUAGE) before the UI starts. */
     jc_i18n_init();
+
+    /* Before SDL starts: the board's pad by its labels (xylem) */
+    const char *mapping = jc_platform_current()->sdl_mapping;
+    if (mapping)
+        setenv("SDL_GAMECONTROLLERCONFIG", mapping, 0);
 
     cat_config cfg = {0};
     cfg.window_title = T("Joe's Calibrage");

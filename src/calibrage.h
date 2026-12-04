@@ -56,6 +56,18 @@ typedef struct {
     int raw_baud;
     jc_raw_format raw_format;
     int driver_deadzone;   /* >0: the driver centers the stick itself (see below) */
+    /* MLP1 only: the stick's evdev device, found by name; the profile Leaf's
+       input proxy reads under $USERDATA_PATH/input, and its previous copy; and
+       whether the driver can re-read its center (stock's adc_cal). */
+    const char *input_name;
+    const char *profile_name;
+    const char *profile_previous_name;
+    bool can_recenter;
+    /* An SDL game controller mapping for the stick's own device, or NULL. The
+       app reads the board's pad directly (pak.json raw_input), and SDL's own
+       mapping for it goes by position, which swaps a Nintendo layout's A and
+       B; this one goes by the labels. */
+    const char *sdl_mapping;
 } jc_platform_info;
 
 /* The stick driver re-centers at boot and reports 0 inside its own deadzone, so
@@ -126,6 +138,9 @@ typedef struct {
 } jc_raw_reader;
 
 const jc_platform_info *jc_platform_current(void);
+/* Whether an input device list (/proc/bus/input/devices) is an MLP1 on xylem,
+   Leaf's own OS: mainline's "retrogame_joypad" and no stock "Loong Gamepad". */
+bool jc_platform_input_devices_are_xylem(const char *path);
 const char *jc_platform_id_name(void);
 const char *jc_platform_display_name(void);
 
