@@ -697,6 +697,81 @@ static void test_mlp1_profile_save_and_backup(void)
     unsetenv("USERDATA_PATH");
 }
 
+/* The same MLP1 on xylem: mainline's stick, in its own units, saved where
+   Leaf's xylem input proxy reads it, and no driver center to re-read. */
+static void test_mlp1_xylem_detect_and_profile(void)
+{
+    clear_path_envs();
+    char devices_template[] = "/tmp/calibrage-devices-XXXXXX";
+    int fd = mkstemp(devices_template);
+    CHECK(fd >= 0);
+    if (fd < 0)
+        return;
+    close(fd);
+    FILE *f = fopen(devices_template, "w");
+    fputs("I: Bus=0019 Vendor=0001 Product=0001 Version=0100\n"
+          "N: Name=\"gpio-keys-vol\"\n\n"
+          "N: Name=\"retrogame_joypad\"\n"
+          "S: Sysfs=/devices/platform/rocknix-joypad/input/input3\n\n"
+          "N: Name=\"Leaf Gamepad\"\n\n", f);
+    fclose(f);
+    CHECK(jc_platform_input_devices_are_xylem(devices_template));
+    f = fopen(devices_template, "w");
+    fputs("N: Name=\"Loong Gamepad\"\n"
+          "S: Sysfs=/devices/platform/loong1_joypad/input/input2\n\n", f);
+    fclose(f);
+    CHECK(!jc_platform_input_devices_are_xylem(devices_template));
+    unlink(devices_template);
+    CHECK(!jc_platform_input_devices_are_xylem("/nonexistent/devices"));
+
+    setenv("CALIBRAGE_PLATFORM", "mlp1-xylem", 1);
+    const jc_platform_info *p = jc_platform_current();
+    CHECK(p->id == JC_PLATFORM_MLP1);
+    CHECK(strcmp(p->id_name, "mlp1") == 0);
+    CHECK(p->raw_min == -1800 && p->raw_max == 1800);
+    CHECK(!p->can_recenter);
+    CHECK(strcmp(p->input_name, "retrogame_joypad") == 0);
+
+    jc_config defaults;
+    jc_config_default(&defaults);
+    CHECK(defaults.x_min == -1800 && defaults.x_max == 1800);
+    CHECK(defaults.center_noise == 54);
+    CHECK(jc_config_valid(&defaults));
+
+    char root_template[] = "/tmp/calibrage-mlp1-xylem-XXXXXX";
+    char *root = mkdtemp(root_template);
+    CHECK(root != NULL);
+    if (!root)
+        return;
+    setenv("USERDATA_PATH", root, 1);
+    jc_config cfg = { .x_min = -1700, .x_max = 1750, .y_min = -1690,
+                      .y_max = 1720, .x_zero = 0, .y_zero = 0,
+                      .center_noise = 60 };
+    char err[160] = {0};
+    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
+    char active[512];
+    snprintf(active, sizeof(active), "%s/input/leaf-gamepad-calibration.json", root);
+    CHECK(file_exists(active));
+    char stock[512];
+    snprintf(stock, sizeof(stock), "%s/input/loong-gamepad-calibration.json", root);
+    CHECK(!file_exists(stock));
+    char buf[2048] = {0};
+    read_text(active, buf, sizeof(buf));
+    CHECK(strstr(buf, "\"device_name\": \"retrogame_joypad\"") != NULL);
+    CHECK(strstr(buf, "\"declared_min\": -1800, \"declared_max\": 1800") != NULL);
+    CHECK(strstr(buf, "\"x_max\": 1750") != NULL);
+    jc_config loaded = {0};
+    CHECK(jc_profile_load_mlp1(&loaded) == 0);
+    CHECK(loaded.x_max == 1750 && loaded.center_noise == 60);
+
+    cfg.x_min = -1600;
+    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
+    char prev[600];
+    snprintf(prev, sizeof(prev), "%s/input/leaf-gamepad-calibration.previous.json", root);
+    CHECK(file_exists(prev));
+    unsetenv("USERDATA_PATH");
+}
+
 static void test_mlp1_center_recalibrate(void)
 {
     clear_path_envs();
@@ -752,6 +827,7 @@ int main(void)
     test_center_stability();
     test_mlp1_profile_save_and_backup();
     test_mlp1_center_recalibrate();
+    test_mlp1_xylem_detect_and_profile();
     test_save_restore_and_reload();
     test_tg5040_save_restore_and_restart_signal();
     test_tg5050_save_restore_and_cal_update();
