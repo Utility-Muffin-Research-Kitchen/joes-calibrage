@@ -468,7 +468,8 @@ static bool range_ready(const jc_calibration_capture *cap)
 
 static void transform_calibration_display_axes(float *x, float *y)
 {
-    if (jc_platform_current()->raw_format == JC_RAW_FORMAT_TG5050)
+    const jc_platform_info *p = jc_platform_current();
+    if (p->raw_format == JC_RAW_FORMAT_TG5050 || p->y_reversed)
         *y = -*y;
     (void)x;
 }

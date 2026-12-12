@@ -172,6 +172,41 @@ static const jc_platform_info platform_mlp1_xylem = {
                    "lefttrigger:b6,righttrigger:b7,platform:Linux,",
 };
 
+/* Anbernic RG DS Plus on xylem: single analog stick on adc-joystick (15..940,
+   Y reversed by the driver, fuzz and flat 32). Uses Leaf's board calibration
+   profile under .userdata/rgdsplus/input. */
+static const jc_platform_info platform_rgdsplus = {
+    .id = JC_PLATFORM_RGDSPLUS,
+    .id_name = "rgdsplus",
+    .display_name = "Anbernic RG DS Plus",
+    .raw_min = 15,
+    .raw_max = 940,
+    .min_range = 300,
+    .default_x_min = 60,
+    .default_x_max = 825,
+    .default_y_min = 175,
+    .default_y_max = 880,
+    .default_x_zero = 426,
+    .default_y_zero = 511,
+    .sd_userdata_root = "/mnt/sdcard/.userdata/rgdsplus/input",
+    .runtime_userdata_root = "/mnt/sdcard/.userdata/rgdsplus/input",
+    .inputd_dir = NULL,
+    .reload_trigger_path = NULL,
+    .joy_type_path = NULL,
+    .raw_combined_device = NULL,
+    .raw_left_device = NULL,
+    .raw_right_device = NULL,
+    .calibration_flag_path = NULL,
+    .raw_baud = 0,
+    .raw_format = JC_RAW_FORMAT_MLP1,
+    .driver_deadzone = 48,
+    .input_name = "adc-joystick",
+    .profile_name = "leaf-gamepad-calibration.json",
+    .profile_previous_name = "leaf-gamepad-calibration.previous.json",
+    .can_recenter = false,
+    .y_reversed = true,
+};
+
 static int env_is(const char *env, const char *value)
 {
     return env && strcmp(env, value) == 0;
@@ -224,9 +259,13 @@ const jc_platform_info *jc_platform_current(void)
         return &platform_mlp1;
     if (env_is(env, "mlp1-xylem"))
         return &platform_mlp1_xylem;
+    if (env_is(env, "rgdsplus"))
+        return &platform_rgdsplus;
 
 #if defined(PLATFORM_MLP1)
     return mlp1_on_xylem() ? &platform_mlp1_xylem : &platform_mlp1;
+#elif defined(PLATFORM_RGDSPLUS)
+    return &platform_rgdsplus;
 #elif defined(PLATFORM_TG5050)
     return &platform_tg5050;
 #elif defined(PLATFORM_TG5040)

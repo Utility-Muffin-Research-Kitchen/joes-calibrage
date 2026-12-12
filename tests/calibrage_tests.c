@@ -816,6 +816,51 @@ static void test_mlp1_center_recalibrate(void)
     unsetenv("CALIBRAGE_JOYSTICK_CAL_Y");
 }
 
+static void test_rgdsplus_detect_and_profile(void)
+{
+    clear_path_envs();
+    setenv("CALIBRAGE_PLATFORM", "rgdsplus", 1);
+    const jc_platform_info *p = jc_platform_current();
+    CHECK(p->id == JC_PLATFORM_RGDSPLUS);
+    CHECK(strcmp(p->id_name, "rgdsplus") == 0);
+    CHECK(!JC_PLATFORM_HAS_RIGHT_STICK(p));
+    CHECK(p->raw_min == 15 && p->raw_max == 940);
+    CHECK(!p->can_recenter);
+    CHECK(p->y_reversed);
+    CHECK(strcmp(p->input_name, "adc-joystick") == 0);
+
+    jc_config defaults;
+    jc_config_default(&defaults);
+    CHECK(defaults.x_min == 60 && defaults.x_max == 825);
+    CHECK(defaults.x_zero == 426 && defaults.y_zero == 511);
+    CHECK(defaults.center_noise == 48);
+    CHECK(jc_config_valid(&defaults));
+
+    char root_template[] = "/tmp/calibrage-rgdsplus-XXXXXX";
+    char *root = mkdtemp(root_template);
+    CHECK(root != NULL);
+    if (!root)
+        return;
+    setenv("USERDATA_PATH", root, 1);
+    jc_config cfg = { .x_min = 44, .x_max = 840, .y_min = 162,
+                      .y_max = 894, .x_zero = 426, .y_zero = 511,
+                      .center_noise = 48 };
+    char err[160] = {0};
+    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
+    char active[512];
+    snprintf(active, sizeof(active), "%s/input/leaf-gamepad-calibration.json", root);
+    CHECK(file_exists(active));
+    char buf[2048] = {0};
+    read_text(active, buf, sizeof(buf));
+    CHECK(strstr(buf, "\"platform\": \"rgdsplus\"") != NULL);
+    CHECK(strstr(buf, "\"device_name\": \"adc-joystick\"") != NULL);
+    CHECK(strstr(buf, "\"declared_min\": 15, \"declared_max\": 940") != NULL);
+    jc_config loaded = {0};
+    CHECK(jc_profile_load_mlp1(&loaded) == 0);
+    CHECK(loaded.x_max == 840 && loaded.x_zero == 426 && loaded.center_noise == 48);
+    unsetenv("USERDATA_PATH");
+}
+
 int main(void)
 {
     test_parse_and_format();
@@ -828,6 +873,7 @@ int main(void)
     test_mlp1_profile_save_and_backup();
     test_mlp1_center_recalibrate();
     test_mlp1_xylem_detect_and_profile();
+    test_rgdsplus_detect_and_profile();
     test_save_restore_and_reload();
     test_tg5040_save_restore_and_restart_signal();
     test_tg5050_save_restore_and_cal_update();

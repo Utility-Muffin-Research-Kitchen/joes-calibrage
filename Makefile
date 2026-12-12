@@ -9,9 +9,13 @@ APP_NAME := joes-calibrage
 PAK_NAME := Joe's Calibrage
 BUILD_DIR := build
 MLP1_BIN := ports/mlp1/pak/bin/joes-calibrage
+RGDSPLUS_BIN := $(BUILD_DIR)/rgdsplus/bin/joes-calibrage
 MLP1_PACKAGE := $(BUILD_DIR)/mlp1/package/$(PAK_NAME).pak
+RGDSPLUS_PACKAGE := $(BUILD_DIR)/rgdsplus/package/$(PAK_NAME).pak
 MLP1_BUILD_PROFILE ?= release
 WORKSPACE_ROOT ?= $(abspath ..)
+CATASTROPHE_DIR ?= $(WORKSPACE_ROOT)/Catastrophe
+MLP1_TOOLCHAIN_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:local
 MLP1_FLAGS_MK ?= $(firstword $(wildcard /opt/mlp1-toolchain/umrk/mlp1-build-flags.mk $(WORKSPACE_ROOT)/mlp1-toolchain/flags/mlp1-build-flags.mk ../mlp1-toolchain/flags/mlp1-build-flags.mk))
 ifneq ($(MLP1_FLAGS_MK),)
 include $(MLP1_FLAGS_MK)
@@ -38,7 +42,7 @@ I18N_COVERAGE_GATE ?= 90
 CATASTROPHE_DIR ?= ../Catastrophe
 CJSON_DIR ?= ../Jawaka/third_party/cjson
 
-.PHONY: all mlp1 package-platform package-mlp1 test-native mac run-mac clean help \
+.PHONY: all mlp1 rgdsplus package-platform package-mlp1 package-rgdsplus do-package test-native mac run-mac clean help \
 	i18n-pot i18n-parser-test i18n-runtime-test i18n-check i18n-build i18n-review
 
 all: mlp1
@@ -92,29 +96,45 @@ i18n-review:
 	done
 
 # Cross-compile the aarch64 binary (Docker mlp1-toolchain).
-mlp1:
-	@MLP1_BUILD_PROFILE="$(MLP1_BUILD_PROFILE)" ./scripts/build-mlp1.sh
+mlp1 rgdsplus:
+	@PLATFORM="$@" MLP1_BUILD_PROFILE="$(MLP1_BUILD_PROFILE)" \
+		CATASTROPHE_DIR="$(CATASTROPHE_DIR)" \
+		MLP1_TOOLCHAIN_IMAGE="$(MLP1_TOOLCHAIN_IMAGE)" \
+		./scripts/build-mlp1.sh
 
 package-platform:
-	@test -n "$(PLATFORM)" || { echo "usage: make package-platform PLATFORM=mlp1" >&2; exit 1; }
+	@test -n "$(PLATFORM)" || { echo "usage: make package-platform PLATFORM=<platform>" >&2; exit 1; }
 	@case "$(PLATFORM)" in \
 		mlp1) $(MAKE) package-mlp1 ;; \
+		rgdsplus) $(MAKE) package-rgdsplus ;; \
 		*) echo "unsupported package platform: $(PLATFORM)" >&2; exit 1 ;; \
 	esac
 
 # Build, then assemble the staged pak: launch.sh + pak.json + the built binary.
 package-mlp1: mlp1 i18n-build
-	@rm -rf "$(MLP1_PACKAGE)"
-	@mkdir -p "$(MLP1_PACKAGE)/bin"
-	@cp launch.sh pak.json "$(MLP1_PACKAGE)/"
-	@if [ -f LICENSE ]; then cp LICENSE "$(MLP1_PACKAGE)/"; fi
-	@if [ -d res ]; then cp -R res "$(MLP1_PACKAGE)/"; fi
-	@if [ -n "$(I18N_POS)" ]; then mkdir -p "$(MLP1_PACKAGE)/res/i18n"; cp -f $(I18N_TSV) "$(MLP1_PACKAGE)/res/i18n/"; fi
-	@cp "$(MLP1_BIN)" "$(MLP1_PACKAGE)/bin/$(APP_NAME)"
-	@{ \
+	@$(MAKE) do-package PLATFORM=mlp1 PACKAGE_DIR="$(MLP1_PACKAGE)" BIN_SRC="$(MLP1_BIN)"
+
+package-rgdsplus: rgdsplus i18n-build
+	@$(MAKE) do-package PLATFORM=rgdsplus PACKAGE_DIR="$(RGDSPLUS_PACKAGE)" BIN_SRC="$(RGDSPLUS_BIN)"
+
+do-package:
+	@rm -rf "$(PACKAGE_DIR)"
+	@mkdir -p "$(PACKAGE_DIR)/bin"
+	@cp launch.sh pak.json "$(PACKAGE_DIR)/"
+	@if [ "$(PLATFORM)" != "mlp1" ]; then \
+		python3 -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p, encoding="utf-8")); d["platform"] = sys.argv[2]; open(p, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")' \
+			"$(PACKAGE_DIR)/pak.json" "$(PLATFORM)"; \
+	fi
+	@if [ -f LICENSE ]; then cp LICENSE "$(PACKAGE_DIR)/"; fi
+	@if [ -d res ]; then cp -R res "$(PACKAGE_DIR)/"; fi
+	@if [ -n "$(I18N_POS)" ]; then mkdir -p "$(PACKAGE_DIR)/res/i18n"; cp -f $(I18N_TSV) "$(PACKAGE_DIR)/res/i18n/"; fi
+	@cp "$(BIN_SRC)" "$(PACKAGE_DIR)/bin/$(APP_NAME)"
+	@target_soc="$(UMRK_MLP1_TARGET_SOC)"; \
+	if [ "$(PLATFORM)" = "rgdsplus" ]; then target_soc="rk3568"; fi; \
+	{ \
 		printf '{\n'; \
-		printf '  "platform": "mlp1",\n'; \
-		printf '  "target_soc": "%s",\n' "$(UMRK_MLP1_TARGET_SOC)"; \
+		printf '  "platform": "%s",\n' "$(PLATFORM)"; \
+		printf '  "target_soc": "%s",\n' "$$target_soc"; \
 		printf '  "target_cpu": "%s",\n' "$(UMRK_MLP1_TARGET_CPU)"; \
 		printf '  "build_profile": "%s",\n' "$(MLP1_BUILD_PROFILE)"; \
 		printf '  "cflags": "%s",\n' "$(UMRK_MLP1_PROFILE_CFLAGS)"; \
@@ -122,8 +142,8 @@ package-mlp1: mlp1 i18n-build
 		printf '  "binaries": ["bin/$(APP_NAME)"],\n'; \
 		printf '  "exceptions": []\n'; \
 		printf '}\n'; \
-	} > "$(MLP1_PACKAGE)/build-manifest.json"
-	@echo "=== Packaged: $(MLP1_PACKAGE) ==="
+	} > "$(PACKAGE_DIR)/build-manifest.json"
+	@echo "=== Packaged: $(PACKAGE_DIR) ==="
 
 # Desktop dev build against the sibling Catastrophe (best-effort; needs brew SDL2).
 mac:

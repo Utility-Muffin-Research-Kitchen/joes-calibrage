@@ -19,6 +19,7 @@ typedef enum {
     JC_PLATFORM_TG5040 = 1,
     JC_PLATFORM_TG5050 = 2,
     JC_PLATFORM_MLP1 = 3,
+    JC_PLATFORM_RGDSPLUS = 4,
 } jc_platform_id;
 
 typedef enum {
@@ -28,8 +29,9 @@ typedef enum {
     JC_RAW_FORMAT_MLP1 = 3,   /* evdev EV_ABS (ABS_X/ABS_Y), not a serial stream */
 } jc_raw_format;
 
-/* MLP1 has a single analog stick (no right stick). */
-#define JC_PLATFORM_HAS_RIGHT_STICK(p) ((p)->id != JC_PLATFORM_MLP1)
+/* MLP1 and RG DS Plus have a single analog stick (no right stick). */
+#define JC_PLATFORM_HAS_RIGHT_STICK(p) \
+    ((p)->id != JC_PLATFORM_MLP1 && (p)->id != JC_PLATFORM_RGDSPLUS)
 
 typedef struct {
     jc_platform_id id;
@@ -68,6 +70,7 @@ typedef struct {
        mapping for it goes by position, which swaps a Nintendo layout's A and
        B; this one goes by the labels. */
     const char *sdl_mapping;
+    bool y_reversed;
 } jc_platform_info;
 
 /* The stick driver re-centers at boot and reports 0 inside its own deadzone, so
