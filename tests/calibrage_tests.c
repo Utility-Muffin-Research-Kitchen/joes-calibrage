@@ -841,6 +841,9 @@ static void test_rgdsplus_detect_and_profile(void)
     CHECK(p->driver_deadzone == 48);
     CHECK(p->y_reversed);
     CHECK(strcmp(p->input_name, "adc-joystick") == 0);
+    CHECK(p->sdl_mapping != NULL);
+    CHECK(strstr(p->sdl_mapping, "gpio-keys-control") != NULL);
+    CHECK(strstr(p->sdl_mapping, "a:b1,b:b0") != NULL);
 
     jc_config defaults;
     jc_config_default(&defaults);

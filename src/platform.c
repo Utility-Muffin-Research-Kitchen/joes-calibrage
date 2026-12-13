@@ -209,6 +209,14 @@ static const jc_platform_info platform_rgdsplus = {
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
     .can_recenter = false,
     .y_reversed = true,
+    /* SDL 2.32's own mapping for gpio-keys-control with A and B by label:
+       A is BTN_EAST (b1), B is BTN_SOUTH (b0), X is BTN_NORTH (b2),
+       Y is BTN_WEST (b3), d-pad buttons 13 to 16. */
+    .sdl_mapping = "1900da20010000000100000000010000,gpio-keys-control,"
+                   "a:b1,b:b0,x:b2,y:b3,back:b8,guide:b10,start:b9,"
+                   "leftstick:b11,rightstick:b12,leftshoulder:b4,rightshoulder:b5,"
+                   "dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,"
+                   "lefttrigger:b6,righttrigger:b7,platform:Linux,",
 };
 
 static int env_is(const char *env, const char *value)
