@@ -19,6 +19,7 @@ typedef enum {
     JC_PLATFORM_TG5040 = 1,
     JC_PLATFORM_TG5050 = 2,
     JC_PLATFORM_MLP1 = 3,
+    JC_PLATFORM_RGDSPLUS = 4,
 } jc_platform_id;
 
 typedef enum {
@@ -28,8 +29,9 @@ typedef enum {
     JC_RAW_FORMAT_MLP1 = 3,   /* evdev EV_ABS (ABS_X/ABS_Y), not a serial stream */
 } jc_raw_format;
 
-/* MLP1 has a single analog stick (no right stick). */
-#define JC_PLATFORM_HAS_RIGHT_STICK(p) ((p)->id != JC_PLATFORM_MLP1)
+/* MLP1 and RG DS Plus have a single analog stick (no right stick). */
+#define JC_PLATFORM_HAS_RIGHT_STICK(p) \
+    ((p)->id != JC_PLATFORM_MLP1 && (p)->id != JC_PLATFORM_RGDSPLUS)
 
 typedef struct {
     jc_platform_id id;
@@ -55,7 +57,8 @@ typedef struct {
     const char *calibration_flag_path;
     int raw_baud;
     jc_raw_format raw_format;
-    int driver_deadzone;   /* >0: the driver centers the stick itself (see below) */
+    int driver_deadzone;   /* >0: floor for runtime deadzone & default center_noise */
+    bool driver_centered;  /* true: driver centers stick at boot (no center step) */
     /* MLP1 only: the stick's evdev device, found by name; the profile Leaf's
        input proxy reads under $USERDATA_PATH/input, and its previous copy; and
        whether the driver can re-read its center (stock's adc_cal). */
@@ -68,12 +71,13 @@ typedef struct {
        mapping for it goes by position, which swaps a Nintendo layout's A and
        B; this one goes by the labels. */
     const char *sdl_mapping;
+    bool y_reversed;
 } jc_platform_info;
 
-/* The stick driver re-centers at boot and reports 0 inside its own deadzone, so
-   there is no center to capture: the zero is the platform default and the rest
-   band is the driver's deadzone. */
-#define JC_PLATFORM_DRIVER_CENTERED(p) ((p)->driver_deadzone > 0)
+/* True when the stick driver re-centers at boot and reports 0 inside its own
+   deadzone, so there is no center to capture: the zero is the platform default
+   and the rest band is the driver's deadzone. */
+#define JC_PLATFORM_DRIVER_CENTERED(p) ((p)->driver_centered)
 
 typedef struct {
     int x_min;
@@ -170,6 +174,8 @@ int jc_clamp_raw(int value);
 float jc_config_normalize_axis(int raw, int min, int zero, int max);
 float jc_config_normalize_axis_dz(int raw, int min, int zero, int max, int deadzone);
 int jc_config_runtime_deadzone(const jc_config *cfg);   /* what Leaf applies */
+void jc_config_map_raw_stick(const jc_config *cfg, int raw_x, int raw_y,
+                             float *out_x, float *out_y);
 
 void jc_raw_reader_init(jc_raw_reader *reader);
 int jc_raw_reader_open(jc_raw_reader *reader);

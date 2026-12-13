@@ -186,30 +186,18 @@ static float norm_sdl_axis(Sint16 v)
     return (float)v / 32767.0f;
 }
 
-static bool read_sdl_sticks(SDL_Joystick *joy, float out[4], const jc_config *cal)
+static bool read_sdl_sticks(SDL_Joystick *joy, float out[4])
 {
     if (!joy)
         return false;
     SDL_JoystickUpdate();
     int axes = SDL_JoystickNumAxes(joy);
     bool dual = JC_PLATFORM_HAS_RIGHT_STICK(jc_platform_current());
-    /* The MLP1 has one analog stick (2 axes); dual-stick devices expose the
-       right stick on axes 3/4. */
+    /* Dual-stick devices expose the right stick on axes 3/4. */
     if (axes < (dual ? 5 : 2))
         return false;
-    int raw_x = SDL_JoystickGetAxis(joy, 0);
-    int raw_y = SDL_JoystickGetAxis(joy, 1);
-    if (cal) {
-        /* Preview what games see: map the raw stick the way Leaf does, so the
-           dot reaches the edge at full physical throw and a released stick's
-           latched leftover sits at center. */
-        int dz = jc_config_runtime_deadzone(cal);
-        out[0] = jc_config_normalize_axis_dz(raw_x, cal->x_min, cal->x_zero, cal->x_max, dz);
-        out[1] = jc_config_normalize_axis_dz(raw_y, cal->y_min, cal->y_zero, cal->y_max, dz);
-    } else {
-        out[0] = norm_sdl_axis((Sint16)raw_x);
-        out[1] = norm_sdl_axis((Sint16)raw_y);
-    }
+    out[0] = norm_sdl_axis(SDL_JoystickGetAxis(joy, 0));
+    out[1] = norm_sdl_axis(SDL_JoystickGetAxis(joy, 1));
     if (dual) {
         out[2] = norm_sdl_axis(SDL_JoystickGetAxis(joy, 3));
         out[3] = norm_sdl_axis(SDL_JoystickGetAxis(joy, 4));
@@ -267,11 +255,15 @@ static void draw_stick_widget(int cx, int cy, int radius, float x, float y,
 
 static void show_test_screen(void)
 {
-    SDL_Joystick *joy = open_joystick();
+    bool use_raw = (jc_platform_current()->raw_format == JC_RAW_FORMAT_MLP1);
+    SDL_Joystick *joy = use_raw ? NULL : open_joystick();
+    jc_raw_reader raw;
+    jc_raw_reader_init(&raw);
+    bool raw_open = use_raw && jc_raw_reader_open_stick(&raw, JC_STICK_LEFT) == 0;
 
-    /* On the single-stick MLP1, preview the calibrated stick (what games see)
-       by mapping the live reading through the saved profile, or through Leaf's
-       built-in default when none is saved. */
+    /* On single-stick evdev platforms, read raw axes directly and map through
+       the saved profile (or Leaf's built-in default when none is saved), instead
+       of feeding SDL's -32768..32767 scaled axes into raw-unit bounds. */
     jc_config cal_cfg;
     bool single = !JC_PLATFORM_HAS_RIGHT_STICK(jc_platform_current());
     bool have_profile = single && jc_profile_load_mlp1(&cal_cfg) == 0;
@@ -287,7 +279,23 @@ static void show_test_screen(void)
         }
 
         float axes[4] = {0};
-        bool have_axes = read_sdl_sticks(joy, axes, single ? &cal_cfg : NULL);
+        bool have_axes = false;
+        if (use_raw) {
+            if (raw_open) {
+                jc_raw_sample sample = {0};
+                int poll = jc_raw_reader_poll(&raw, &sample);
+                if (poll < 0) {
+                    jc_raw_reader_close(&raw);
+                    raw_open = false;
+                } else if (poll > 0 && sample.left_valid) {
+                    jc_config_map_raw_stick(&cal_cfg, sample.left_x, sample.left_y,
+                                            &axes[0], &axes[1]);
+                    have_axes = true;
+                }
+            }
+        } else {
+            have_axes = read_sdl_sticks(joy, axes);
+        }
 
         bool dual = JC_PLATFORM_HAS_RIGHT_STICK(jc_platform_current());
 
@@ -330,7 +338,11 @@ static void show_test_screen(void)
 
         char joy_type[32] = {0};
         char status[160];
-        if (jc_read_joy_type(joy_type, sizeof(joy_type)) == 0) {
+        if (use_raw) {
+            snprintf(status, sizeof(status), T("Platform: %s (%s)"),
+                     jc_platform_display_name(),
+                     have_axes ? T("live") : T("unavailable"));
+        } else if (jc_read_joy_type(joy_type, sizeof(joy_type)) == 0) {
             snprintf(status, sizeof(status), T("SDL: %s   platform: %s   joy: %s"),
                      have_axes ? T("live") : T("unavailable"),
                      jc_platform_id_name(), joy_type);
@@ -362,6 +374,8 @@ static void show_test_screen(void)
         cat_present();
     }
 
+    if (raw_open)
+        jc_raw_reader_close(&raw);
     if (joy)
         SDL_JoystickClose(joy);
 }
@@ -468,7 +482,8 @@ static bool range_ready(const jc_calibration_capture *cap)
 
 static void transform_calibration_display_axes(float *x, float *y)
 {
-    if (jc_platform_current()->raw_format == JC_RAW_FORMAT_TG5050)
+    const jc_platform_info *p = jc_platform_current();
+    if (p->raw_format == JC_RAW_FORMAT_TG5050 || p->y_reversed)
         *y = -*y;
     (void)x;
 }

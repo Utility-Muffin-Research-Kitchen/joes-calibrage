@@ -118,6 +118,7 @@ static const jc_platform_info platform_mlp1 = {
        a leftover that latches, so a resting stick's reading is not its rest
        and a center capture only measures that leftover. */
     .driver_deadzone = 1800,
+    .driver_centered = true,
     .input_name = "Loong Gamepad",
     .profile_name = "loong-gamepad-calibration.json",
     .profile_previous_name = "loong-gamepad-calibration.previous.json",
@@ -158,6 +159,7 @@ static const jc_platform_info platform_mlp1_xylem = {
     .raw_format = JC_RAW_FORMAT_MLP1,
     /* The driver centers the stick and its flat is 54, Leaf's deadzone floor */
     .driver_deadzone = 54,
+    .driver_centered = true,
     .input_name = "retrogame_joypad",
     .profile_name = "leaf-gamepad-calibration.json",
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
@@ -169,6 +171,51 @@ static const jc_platform_info platform_mlp1_xylem = {
                    "leftstick:b11,rightstick:b12,leftshoulder:b4,rightshoulder:b5,"
                    "dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,"
                    "leftx:a0,lefty:a1,rightx:a2,righty:a3,"
+                   "lefttrigger:b6,righttrigger:b7,platform:Linux,",
+};
+
+/* Anbernic RG DS Plus on xylem: single analog stick on adc-joystick (15..940,
+   X inverted by the driver, fuzz and flat 32). Y reads higher when pushed up,
+   so y_reversed flips it to match Leaf's input proxy. Uses Leaf's board
+   calibration profile under .userdata/rgdsplus/input. */
+static const jc_platform_info platform_rgdsplus = {
+    .id = JC_PLATFORM_RGDSPLUS,
+    .id_name = "rgdsplus",
+    .display_name = "Anbernic RG DS Plus",
+    .raw_min = 15,
+    .raw_max = 940,
+    .min_range = 300,
+    .default_x_min = 60,
+    .default_x_max = 825,
+    .default_y_min = 175,
+    .default_y_max = 880,
+    .default_x_zero = 426,
+    .default_y_zero = 511,
+    .sd_userdata_root = "/mnt/sdcard/.userdata/rgdsplus/input",
+    .runtime_userdata_root = "/mnt/sdcard/.userdata/rgdsplus/input",
+    .inputd_dir = NULL,
+    .reload_trigger_path = NULL,
+    .joy_type_path = NULL,
+    .raw_combined_device = NULL,
+    .raw_left_device = NULL,
+    .raw_right_device = NULL,
+    .calibration_flag_path = NULL,
+    .raw_baud = 0,
+    .raw_format = JC_RAW_FORMAT_MLP1,
+    .driver_deadzone = 48,
+    .driver_centered = false,
+    .input_name = "adc-joystick",
+    .profile_name = "leaf-gamepad-calibration.json",
+    .profile_previous_name = "leaf-gamepad-calibration.previous.json",
+    .can_recenter = false,
+    .y_reversed = true,
+    /* SDL 2.32's own mapping for gpio-keys-control with A and B by label:
+       A is BTN_EAST (b1), B is BTN_SOUTH (b0), X is BTN_NORTH (b2),
+       Y is BTN_WEST (b3), d-pad buttons 13 to 16. */
+    .sdl_mapping = "1900da20010000000100000000010000,gpio-keys-control,"
+                   "a:b1,b:b0,x:b2,y:b3,back:b8,guide:b10,start:b9,"
+                   "leftstick:b11,rightstick:b12,leftshoulder:b4,rightshoulder:b5,"
+                   "dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,"
                    "lefttrigger:b6,righttrigger:b7,platform:Linux,",
 };
 
@@ -224,9 +271,13 @@ const jc_platform_info *jc_platform_current(void)
         return &platform_mlp1;
     if (env_is(env, "mlp1-xylem"))
         return &platform_mlp1_xylem;
+    if (env_is(env, "rgdsplus"))
+        return &platform_rgdsplus;
 
 #if defined(PLATFORM_MLP1)
     return mlp1_on_xylem() ? &platform_mlp1_xylem : &platform_mlp1;
+#elif defined(PLATFORM_RGDSPLUS)
+    return &platform_rgdsplus;
 #elif defined(PLATFORM_TG5050)
     return &platform_tg5050;
 #elif defined(PLATFORM_TG5040)

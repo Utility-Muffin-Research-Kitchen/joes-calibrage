@@ -527,11 +527,12 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
     int ay = cfg->y_max > -cfg->y_min ? cfg->y_max : -cfg->y_min;
     int radius = ax > ay ? ax : ay;
 
+    const jc_platform_info *platform = jc_platform_current();
     char json[1100];
     int n = snprintf(json, sizeof(json),
         "{\n"
         "  \"version\": 1,\n"
-        "  \"platform\": \"mlp1\",\n"
+        "  \"platform\": \"%s\",\n"
         "  \"device_name\": \"%s\",\n"
         "  \"source\": { \"kind\": \"evdev\", \"abs_x\": \"ABS_X\", \"abs_y\": \"ABS_Y\", "
         "\"declared_min\": %d, \"declared_max\": %d },\n"
@@ -551,8 +552,9 @@ static int jc_profile_save_mlp1(const jc_config *cfg, char *err, size_t err_size
         "  \"captured_at_unix\": %ld,\n"
         "  \"app_version\": \"0.1.0\"\n"
         "}\n",
-        jc_platform_current()->input_name,
-        jc_platform_current()->raw_min, jc_platform_current()->raw_max,
+        platform->id_name,
+        platform->input_name,
+        platform->raw_min, platform->raw_max,
         cfg->x_min, cfg->x_max, cfg->y_min, cfg->y_max,
         cfg->x_zero, cfg->y_zero, cfg->center_noise,
         radius, radius, (long)time(NULL));
@@ -617,9 +619,9 @@ int jc_profile_load_mlp1(jc_config *out)
         jc__json_int(buf, "y_max", &cfg.y_max) != 0)
         return -1;
     if (jc__json_int(buf, "x_zero", &cfg.x_zero) != 0)
-        cfg.x_zero = 0;
+        cfg.x_zero = jc_platform_current()->default_x_zero;
     if (jc__json_int(buf, "y_zero", &cfg.y_zero) != 0)
-        cfg.y_zero = 0;
+        cfg.y_zero = jc_platform_current()->default_y_zero;
     jc__json_int(buf, "center_noise", &cfg.center_noise);
 
     if (!jc_config_valid(&cfg))

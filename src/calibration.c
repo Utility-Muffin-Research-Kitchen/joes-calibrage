@@ -227,3 +227,19 @@ int jc_config_runtime_deadzone(const jc_config *cfg)
     int floor = jc_platform_current()->driver_deadzone;
     return cfg && cfg->center_noise > floor ? cfg->center_noise : floor;
 }
+
+void jc_config_map_raw_stick(const jc_config *cfg, int raw_x, int raw_y,
+                             float *out_x, float *out_y)
+{
+    if (!cfg)
+        return;
+    int dz = jc_config_runtime_deadzone(cfg);
+    float x = jc_config_normalize_axis_dz(raw_x, cfg->x_min, cfg->x_zero, cfg->x_max, dz);
+    float y = jc_config_normalize_axis_dz(raw_y, cfg->y_min, cfg->y_zero, cfg->y_max, dz);
+    if (jc_platform_current()->y_reversed)
+        y = -y;
+    if (out_x)
+        *out_x = x;
+    if (out_y)
+        *out_y = y;
+}

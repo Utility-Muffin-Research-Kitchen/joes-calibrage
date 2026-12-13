@@ -3,6 +3,17 @@ set -eu
 PAK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 # Source the Leaf platform env (paths, runtime dirs, appearance snapshot) when present.
+if [ -z "${PLATFORM:-}" ]; then
+  case "$PAK_DIR" in
+    */Apps/*/*.pak)
+      _plat_dir="$(basename "$(dirname "$PAK_DIR")")"
+      if [ "$_plat_dir" != "shared" ]; then
+        PLATFORM="$_plat_dir"
+      fi
+      unset _plat_dir
+      ;;
+  esac
+fi
 PLATFORM="${PLATFORM:-mlp1}"
 for root in "${SDCARD_PATH:-/mnt/sdcard}" /mnt/sdcard /media/sdcard1; do
   env_sh="$root/.system/leaf/platforms/$PLATFORM/launcher/env.sh"
