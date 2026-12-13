@@ -619,9 +619,9 @@ int jc_profile_load_mlp1(jc_config *out)
         jc__json_int(buf, "y_max", &cfg.y_max) != 0)
         return -1;
     if (jc__json_int(buf, "x_zero", &cfg.x_zero) != 0)
-        cfg.x_zero = 0;
+        cfg.x_zero = jc_platform_current()->default_x_zero;
     if (jc__json_int(buf, "y_zero", &cfg.y_zero) != 0)
-        cfg.y_zero = 0;
+        cfg.y_zero = jc_platform_current()->default_y_zero;
     jc__json_int(buf, "center_noise", &cfg.center_noise);
 
     if (!jc_config_valid(&cfg))

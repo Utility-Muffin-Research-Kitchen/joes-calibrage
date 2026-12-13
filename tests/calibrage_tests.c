@@ -1,6 +1,7 @@
 #include "calibrage.h"
 
 #include <errno.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -769,6 +770,16 @@ static void test_mlp1_xylem_detect_and_profile(void)
     char prev[600];
     snprintf(prev, sizeof(prev), "%s/input/leaf-gamepad-calibration.previous.json", root);
     CHECK(file_exists(prev));
+
+    /* Test Stick raw-axis preview on mlp1-xylem (driver-centered, Y not reversed). */
+    CHECK(JC_PLATFORM_DRIVER_CENTERED(p));
+    float nx = 9.0f, ny = 9.0f;
+    jc_config_map_raw_stick(&defaults, 0, 0, &nx, &ny);
+    CHECK(nx == 0.0f && ny == 0.0f);
+    jc_config_map_raw_stick(&defaults, 1800, 0, &nx, &ny);
+    CHECK(fabsf(nx - 1.0f) < 1e-5f && ny == 0.0f);
+    jc_config_map_raw_stick(&defaults, 0, 1800, &nx, &ny);
+    CHECK(nx == 0.0f && fabsf(ny - 1.0f) < 1e-5f);
     unsetenv("USERDATA_PATH");
 }
 
@@ -826,6 +837,8 @@ static void test_rgdsplus_detect_and_profile(void)
     CHECK(!JC_PLATFORM_HAS_RIGHT_STICK(p));
     CHECK(p->raw_min == 15 && p->raw_max == 940);
     CHECK(!p->can_recenter);
+    CHECK(!JC_PLATFORM_DRIVER_CENTERED(p));
+    CHECK(p->driver_deadzone == 48);
     CHECK(p->y_reversed);
     CHECK(strcmp(p->input_name, "adc-joystick") == 0);
 
@@ -836,6 +849,49 @@ static void test_rgdsplus_detect_and_profile(void)
     CHECK(defaults.center_noise == 48);
     CHECK(jc_config_valid(&defaults));
 
+    /* Capture requires a real center step (not driver-centered) and saves
+       the unit's own resting zero while enforcing the 48 deadzone floor. */
+    jc_calibration_capture cap;
+    jc_capture_reset(&cap);
+    for (int i = 0; i < 40; i++) {
+        int x = (i % 2 == 0) ? 44 : 840;
+        int y = (i % 2 == 0) ? 162 : 894;
+        jc_capture_add_range(&cap, x, y);
+    }
+    char err[160] = {0};
+    CHECK(jc_capture_make_config(&cap, &defaults, err, sizeof(err)) != 0);
+    for (int i = 0; i < 10; i++) {
+        int cx = (i % 2 == 0) ? 444 : 456;
+        int cy = (i % 2 == 0) ? 484 : 496;
+        jc_capture_add_center(&cap, cx, cy);
+    }
+    jc_config captured = {0};
+    CHECK(jc_capture_make_config(&cap, &captured, err, sizeof(err)) == 0);
+    CHECK(captured.x_min == 44 && captured.x_max == 840);
+    CHECK(captured.y_min == 162 && captured.y_max == 894);
+    CHECK(captured.x_zero == 450 && captured.y_zero == 490);
+    CHECK(captured.center_noise == 6);
+    CHECK(jc_config_runtime_deadzone(&captured) == 48);
+    captured.center_noise = 60;
+    CHECK(jc_config_runtime_deadzone(&captured) == 60);
+    captured.center_noise = 6;
+
+    /* Test Stick raw mapping: rest is 0 inside deadzone, full throw reaches
+       edges, and Y is inverted to match Leaf's input proxy. */
+    float nx = 9.0f, ny = 9.0f;
+    jc_config_map_raw_stick(&captured, 450, 490, &nx, &ny);
+    CHECK(nx == 0.0f && ny == 0.0f);
+    jc_config_map_raw_stick(&captured, 498, 442, &nx, &ny);
+    CHECK(nx == 0.0f && ny == 0.0f);
+    jc_config_map_raw_stick(&captured, 840, 490, &nx, &ny);
+    CHECK(fabsf(nx - 1.0f) < 1e-5f && ny == 0.0f);
+    jc_config_map_raw_stick(&captured, 44, 490, &nx, &ny);
+    CHECK(fabsf(nx + 1.0f) < 1e-5f && ny == 0.0f);
+    jc_config_map_raw_stick(&captured, 450, 894, &nx, &ny);
+    CHECK(nx == 0.0f && fabsf(ny + 1.0f) < 1e-5f);
+    jc_config_map_raw_stick(&captured, 450, 162, &nx, &ny);
+    CHECK(nx == 0.0f && fabsf(ny - 1.0f) < 1e-5f);
+
     char root_template[] = "/tmp/calibrage-rgdsplus-XXXXXX";
     char *root = mkdtemp(root_template);
     CHECK(root != NULL);
@@ -845,7 +901,6 @@ static void test_rgdsplus_detect_and_profile(void)
     jc_config cfg = { .x_min = 44, .x_max = 840, .y_min = 162,
                       .y_max = 894, .x_zero = 426, .y_zero = 511,
                       .center_noise = 48 };
-    char err[160] = {0};
     CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
     char active[512];
     snprintf(active, sizeof(active), "%s/input/leaf-gamepad-calibration.json", root);

@@ -118,6 +118,7 @@ static const jc_platform_info platform_mlp1 = {
        a leftover that latches, so a resting stick's reading is not its rest
        and a center capture only measures that leftover. */
     .driver_deadzone = 1800,
+    .driver_centered = true,
     .input_name = "Loong Gamepad",
     .profile_name = "loong-gamepad-calibration.json",
     .profile_previous_name = "loong-gamepad-calibration.previous.json",
@@ -158,6 +159,7 @@ static const jc_platform_info platform_mlp1_xylem = {
     .raw_format = JC_RAW_FORMAT_MLP1,
     /* The driver centers the stick and its flat is 54, Leaf's deadzone floor */
     .driver_deadzone = 54,
+    .driver_centered = true,
     .input_name = "retrogame_joypad",
     .profile_name = "leaf-gamepad-calibration.json",
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
@@ -173,8 +175,9 @@ static const jc_platform_info platform_mlp1_xylem = {
 };
 
 /* Anbernic RG DS Plus on xylem: single analog stick on adc-joystick (15..940,
-   Y reversed by the driver, fuzz and flat 32). Uses Leaf's board calibration
-   profile under .userdata/rgdsplus/input. */
+   X inverted by the driver, fuzz and flat 32). Y reads higher when pushed up,
+   so y_reversed flips it to match Leaf's input proxy. Uses Leaf's board
+   calibration profile under .userdata/rgdsplus/input. */
 static const jc_platform_info platform_rgdsplus = {
     .id = JC_PLATFORM_RGDSPLUS,
     .id_name = "rgdsplus",
@@ -200,6 +203,7 @@ static const jc_platform_info platform_rgdsplus = {
     .raw_baud = 0,
     .raw_format = JC_RAW_FORMAT_MLP1,
     .driver_deadzone = 48,
+    .driver_centered = false,
     .input_name = "adc-joystick",
     .profile_name = "leaf-gamepad-calibration.json",
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
