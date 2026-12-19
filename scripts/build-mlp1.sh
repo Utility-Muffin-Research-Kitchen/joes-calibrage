@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-build Joe's Calibrage for MLP1 or RG DS Plus inside the mlp1-toolchain
+# Cross-build Joe's Calibrage for MLP1 or RG DS Plus inside the xylem-toolchain
 # container, mounting the app and Catastrophe checkouts explicitly so linked
 # worktrees and CATASTROPHE_DIR overrides work cleanly.
 set -euo pipefail
@@ -9,7 +9,7 @@ WORKSPACE="$(cd "$APP_DIR/.." && pwd)"   # siblings: joes-calibrage, Catastrophe
 PLATFORM="${PLATFORM:-mlp1}"
 CATASTROPHE_DIR="${CATASTROPHE_DIR:-$WORKSPACE/Catastrophe}"
 CATASTROPHE_ABS="$(cd "$CATASTROPHE_DIR" && pwd)"
-IMAGE="${MLP1_TOOLCHAIN_IMAGE:-ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:local}"
+IMAGE="${MLP1_TOOLCHAIN_IMAGE:-ghcr.io/utility-muffin-research-kitchen/xylem-toolchain:local}"
 
 echo "=== Building Joe's Calibrage for $PLATFORM (Catastrophe: $CATASTROPHE_ABS) ==="
 docker run --rm \

@@ -86,7 +86,7 @@ Catastrophe and Jawaka resolve as workspace siblings (the canonical UMRK layout:
 # Engine unit tests (toolkit-agnostic, runs on the host)
 make test-native
 
-# Cross-compile the aarch64 binary + assemble the .pak (Docker mlp1-toolchain)
+# Cross-compile the aarch64 binary + assemble the .pak (Docker xylem-toolchain)
 make package-platform PLATFORM=mlp1
 #   -> build/mlp1/package/Joe's Calibrage.pak
 

@@ -40,7 +40,7 @@ Read it before MLP1 work. Key points:
 
 - Native engine tests: `make test-native` (toolkit-agnostic; no Catastrophe).
 - Device build + pak: `make package-platform PLATFORM=mlp1` — cross-compiles via
-  the `mlp1-toolchain` container (`ports/mlp1/Makefile`, run by
+  the `xylem-toolchain` container (`ports/mlp1/Makefile`, run by
   `scripts/build-mlp1.sh`) and assembles `build/mlp1/package/Joe's Calibrage.pak`.
 - Catastrophe and Jawaka (for `third_party/cjson`) resolve as workspace
   **siblings** — no submodules. Desktop dev: `make mac` (needs sibling
