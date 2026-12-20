@@ -2,7 +2,7 @@ SHELL := /bin/bash
 
 # Joe's Calibrage — UMRK fork, Catastrophe UI, Miniloong Pocket 1 (Leaf) target.
 # Leaf stages this app with `make package-platform PLATFORM=mlp1`, which builds
-# the aarch64 binary in the mlp1-toolchain container (UMRK workspace mounted, so
+# the aarch64 binary in the xylem-toolchain container (UMRK workspace mounted, so
 # Catastrophe + Jawaka are siblings) and assembles the staged pak.
 
 APP_NAME := joes-calibrage
@@ -15,8 +15,8 @@ RGDSPLUS_PACKAGE := $(BUILD_DIR)/rgdsplus/package/$(PAK_NAME).pak
 MLP1_BUILD_PROFILE ?= release
 WORKSPACE_ROOT ?= $(abspath ..)
 CATASTROPHE_DIR ?= $(WORKSPACE_ROOT)/Catastrophe
-MLP1_TOOLCHAIN_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:local
-MLP1_FLAGS_MK ?= $(firstword $(wildcard /opt/mlp1-toolchain/umrk/mlp1-build-flags.mk $(WORKSPACE_ROOT)/mlp1-toolchain/flags/mlp1-build-flags.mk ../mlp1-toolchain/flags/mlp1-build-flags.mk))
+MLP1_TOOLCHAIN_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/xylem-toolchain:local
+MLP1_FLAGS_MK ?= $(firstword $(wildcard $(or $(TOOLCHAIN_DIR),/opt/xylem-toolchain)/umrk/mlp1-build-flags.mk $(WORKSPACE_ROOT)/xylem-toolchain/flags/umrk-build-flags.mk ../xylem-toolchain/flags/umrk-build-flags.mk))
 ifneq ($(MLP1_FLAGS_MK),)
 include $(MLP1_FLAGS_MK)
 else
@@ -95,7 +95,7 @@ i18n-review:
 		python3 tools/i18n-po2tsv.py --fuzzy "$$po" -o "$(BUILD_DIR)/i18n-review/$$lang.tsv" || exit 1; \
 	done
 
-# Cross-compile the aarch64 binary (Docker mlp1-toolchain).
+# Cross-compile the aarch64 binary (Docker xylem-toolchain).
 mlp1 rgdsplus:
 	@PLATFORM="$@" MLP1_BUILD_PROFILE="$(MLP1_BUILD_PROFILE)" \
 		CATASTROPHE_DIR="$(CATASTROPHE_DIR)" \
@@ -162,7 +162,7 @@ clean:
 
 help:
 	@echo "make test-native      run the engine unit tests"
-	@echo "make mlp1             cross-build the aarch64 binary (Docker mlp1-toolchain)"
+	@echo "make mlp1             cross-build the aarch64 binary (Docker xylem-toolchain)"
 	@echo "make package-mlp1     build + assemble the .pak under build/mlp1/package"
 	@echo "make mac             desktop dev build (sibling Catastrophe + brew SDL2)"
 	@echo "make i18n-pot        regenerate i18n/joes-calibrage.pot from T() calls"
