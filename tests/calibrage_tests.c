@@ -515,66 +515,77 @@ static void test_mlp1_signed_defaults_capture_and_normalize(void)
     clear_path_envs();
     setenv("CALIBRAGE_PLATFORM", "mlp1", 1);
 
-    /* Single analog stick, signed 16-bit axes. */
-    CHECK(!JC_PLATFORM_HAS_RIGHT_STICK(jc_platform_current()));
-    CHECK(jc_platform_current()->raw_min == -32768);
-    CHECK(jc_platform_current()->raw_max == 32767);
+    /* Single analog stick, signed axes on rocknix-joypad (-1800..1800). */
+    const jc_platform_info *p = jc_platform_current();
+    CHECK(!JC_PLATFORM_HAS_RIGHT_STICK(p));
+    CHECK(p->id == JC_PLATFORM_MLP1);
+    CHECK(strcmp(p->id_name, "mlp1") == 0);
+    CHECK(p->raw_min == -1800);
+    CHECK(p->raw_max == 1800);
+    CHECK(strcmp(p->input_name, "retrogame_joypad") == 0);
+    CHECK(p->sdl_mapping != NULL);
+    CHECK(strstr(p->sdl_mapping, "retrogame_joypad") != NULL);
+    CHECK(strstr(p->sdl_mapping, "a:b1,b:b0") != NULL);
+
+    /* Legacy test-switch alias selects the same platform. */
+    setenv("CALIBRAGE_PLATFORM", "mlp1-xylem", 1);
+    CHECK(jc_platform_current() == p);
+    setenv("CALIBRAGE_PLATFORM", "mlp1", 1);
 
     jc_config cfg;
     jc_config_default(&cfg);
-    /* Leaf's built-in calibration (Jawaka jw_calibration_default). */
-    CHECK(cfg.x_min == -21000);
-    CHECK(cfg.x_max == 23000);
-    CHECK(cfg.y_min == -21000);
-    CHECK(cfg.y_max == 23000);
+    /* Leaf's built-in calibration (Jawaka's board table). */
+    CHECK(cfg.x_min == -1800);
+    CHECK(cfg.x_max == 1800);
+    CHECK(cfg.y_min == -1800);
+    CHECK(cfg.y_max == 1800);
     CHECK(cfg.x_zero == 0);
     CHECK(cfg.y_zero == 0);
-    CHECK(cfg.center_noise == 1800);
+    CHECK(cfg.center_noise == 54);
+    CHECK(jc_config_valid(&cfg));
 
     /* Parse signed (negative) values. */
     const char *text =
-        "x_min=-22410\nx_max=24067\ny_min=-21909\ny_max=23520\n"
+        "x_min=-1720\nx_max=1750\ny_min=-1690\ny_max=1740\n"
         "x_zero=0\ny_zero=0\n";
     char err[128] = {0};
     CHECK(jc_config_parse_text(text, &cfg, err, sizeof(err)) == 0);
-    CHECK(cfg.x_min == -22410);
-    CHECK(cfg.x_max == 24067);
-    CHECK(cfg.y_max == 23520);
+    CHECK(cfg.x_min == -1720);
+    CHECK(cfg.x_max == 1750);
+    CHECK(cfg.y_max == 1740);
 
     /* Capture math over a signed range that straddles zero. */
     jc_calibration_capture cap;
     jc_capture_reset(&cap);
     for (int i = 0; i < 40; i++) {
-        int x = (i % 2 == 0) ? -21000 : 23000;
-        int y = (i % 2 == 0) ? -20000 : 22000;
+        int x = (i % 2 == 0) ? -1700 : 1750;
+        int y = (i % 2 == 0) ? -1650 : 1720;
         jc_capture_add_range(&cap, x, y);
     }
     /* Range alone is enough: the driver centers the stick, so there is no
        center step, the zero is the driver's, and the rest band is its deadzone. */
     CHECK(JC_PLATFORM_DRIVER_CENTERED(jc_platform_current()));
     CHECK(jc_capture_make_config(&cap, &cfg, err, sizeof(err)) == 0);
-    CHECK(cfg.x_min == -21000);
-    CHECK(cfg.x_max == 23000);
-    CHECK(cfg.y_min == -20000);
-    CHECK(cfg.y_max == 22000);
+    CHECK(cfg.x_min == -1700);
+    CHECK(cfg.x_max == 1750);
+    CHECK(cfg.y_min == -1650);
+    CHECK(cfg.y_max == 1720);
     CHECK(cfg.x_zero == 0);
     CHECK(cfg.y_zero == 0);
-    CHECK(cfg.center_noise == 1800);
+    CHECK(cfg.center_noise == 54);
 
-    /* A resting stick reads a leftover the kernel's fuzz latched (526/1080 on
-       the 2026-10-10 unit), constant for as long as it rests. Even if center
-       samples arrive, they must not become the zero or the band. */
+    /* Even if center samples arrive, driver-centered platforms ignore them. */
     for (int i = 0; i < 30; i++)
-        jc_capture_add_center(&cap, 526, 1080);
+        jc_capture_add_center(&cap, 120, -140);
     CHECK(jc_capture_make_config(&cap, &cfg, err, sizeof(err)) == 0);
     CHECK(cfg.x_zero == 0);
     CHECK(cfg.y_zero == 0);
-    CHECK(cfg.center_noise == 1800);
+    CHECK(cfg.center_noise == 54);
 
-    /* Reject a throw narrower than the minimum acceptable span (12000). */
+    /* Reject a throw narrower than the minimum acceptable span (660). */
     jc_capture_reset(&cap);
     for (int i = 0; i < 30; i++) {
-        int v = (i % 2 == 0) ? -3000 : 3000;   /* span 6000 < 12000 */
+        int v = (i % 2 == 0) ? -200 : 200;   /* span 400 < 660 */
         jc_capture_add_range(&cap, v, v);
     }
     for (int i = 0; i < 12; i++)
@@ -582,30 +593,37 @@ static void test_mlp1_signed_defaults_capture_and_normalize(void)
     CHECK(jc_capture_make_config(&cap, &cfg, err, sizeof(err)) != 0);
 
     /* Normalization maps the signed extremes to the full -1..1 range. */
-    CHECK(jc_config_normalize_axis(-32768, -22000, 0, 22000) == -1.0f);
-    CHECK(jc_config_normalize_axis(22000, -22000, 0, 22000) == 1.0f);
-    CHECK(jc_config_normalize_axis(0, -22000, 0, 22000) == 0.0f);
+    CHECK(jc_config_normalize_axis(-1800, -1700, 0, 1700) == -1.0f);
+    CHECK(jc_config_normalize_axis(1700, -1700, 0, 1700) == 1.0f);
+    CHECK(jc_config_normalize_axis(0, -1700, 0, 1700) == 0.0f);
 
-    /* Test Stick previews what games see, through Leaf's deadzone: any latched
-       leftover (strictly inside the 1152 fuzz) sits at center, travel starts
-       at the deadzone edge, and full throw still reaches the edge. */
+    /* Test Stick previews what games see, through Leaf's deadzone (floor 54). */
     jc_config_default(&cfg);
     int dz = jc_config_runtime_deadzone(&cfg);
-    CHECK(dz == 1800);
-    for (int v = -1151; v <= 1151; v += 383) {
+    CHECK(dz == 54);
+    for (int v = -54; v <= 54; v += 27) {
         CHECK(jc_config_normalize_axis_dz(v, cfg.x_min, 0, cfg.x_max, dz) == 0.0f);
         CHECK(jc_config_normalize_axis_dz(v, cfg.y_min, 0, cfg.y_max, dz) == 0.0f);
     }
-    CHECK(jc_config_normalize_axis_dz(1800, cfg.x_min, 0, cfg.x_max, dz) == 0.0f);
-    CHECK(jc_config_normalize_axis_dz(1872, cfg.x_min, 0, cfg.x_max, dz) > 0.0f);
-    CHECK(jc_config_normalize_axis_dz(1872, cfg.x_min, 0, cfg.x_max, dz) < 0.01f);
+    CHECK(jc_config_normalize_axis_dz(60, cfg.x_min, 0, cfg.x_max, dz) > 0.0f);
+    CHECK(jc_config_normalize_axis_dz(60, cfg.x_min, 0, cfg.x_max, dz) < 0.01f);
     CHECK(jc_config_normalize_axis_dz(cfg.x_max, cfg.x_min, 0, cfg.x_max, dz) == 1.0f);
     CHECK(jc_config_normalize_axis_dz(cfg.y_min, cfg.y_min, 0, cfg.y_max, dz) == -1.0f);
-    /* An old profile saved with center_noise 0 still gets the driver's deadzone. */
+    /* A profile saved with center_noise 0 still gets the driver's deadzone. */
     cfg.center_noise = 0;
-    CHECK(jc_config_runtime_deadzone(&cfg) == 1800);
-    cfg.center_noise = 2500;
-    CHECK(jc_config_runtime_deadzone(&cfg) == 2500);
+    CHECK(jc_config_runtime_deadzone(&cfg) == 54);
+    cfg.center_noise = 120;
+    CHECK(jc_config_runtime_deadzone(&cfg) == 120);
+
+    /* Test Stick raw-axis preview on MLP1 (driver-centered, Y not reversed). */
+    jc_config_default(&cfg);
+    float nx = 9.0f, ny = 9.0f;
+    jc_config_map_raw_stick(&cfg, 0, 0, &nx, &ny);
+    CHECK(nx == 0.0f && ny == 0.0f);
+    jc_config_map_raw_stick(&cfg, 1800, 0, &nx, &ny);
+    CHECK(fabsf(nx - 1.0f) < 1e-5f && ny == 0.0f);
+    jc_config_map_raw_stick(&cfg, 0, 1800, &nx, &ny);
+    CHECK(nx == 0.0f && fabsf(ny - 1.0f) < 1e-5f);
 }
 
 /* Platforms that still capture a center (MLP1 does not; see above). */
@@ -648,183 +666,65 @@ static void test_mlp1_profile_save_and_backup(void)
         return;
     setenv("USERDATA_PATH", root, 1);
 
-    jc_config cfg = { .x_min = -21000, .x_max = 23000, .y_min = -20000,
-                      .y_max = 22000, .x_zero = 0, .y_zero = -1000,
-                      .center_noise = 300 };
-    char err[160] = {0};
-    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
-
-    char active[512];
-    snprintf(active, sizeof(active), "%s/input/loong-gamepad-calibration.json", root);
-    CHECK(file_exists(active));
-    char buf[2048] = {0};
-    read_text(active, buf, sizeof(buf));
-    CHECK(strstr(buf, "\"x_min\": -21000") != NULL);
-    CHECK(strstr(buf, "\"x_zero\": 0") != NULL);
-    CHECK(strstr(buf, "\"y_zero\": -1000") != NULL);
-    CHECK(strstr(buf, "\"center_noise\": 300") != NULL);
-    CHECK(strstr(buf, "\"normalized_abs_max\": 32767") != NULL);
-    CHECK(strstr(buf, "\"platform\": \"mlp1\"") != NULL);
-
-    /* Read it back. */
-    jc_config loaded = {0};
-    CHECK(jc_profile_load_mlp1(&loaded) == 0);
-    CHECK(loaded.x_min == -21000);
-    CHECK(loaded.x_max == 23000);
-    CHECK(loaded.y_min == -20000);
-    CHECK(loaded.y_max == 22000);
-    CHECK(loaded.x_zero == 0);
-    CHECK(loaded.y_zero == -1000);
-    CHECK(loaded.center_noise == 300);
-
-    /* Second save: .first.bak keeps the original, active is updated. */
-    jc_config cfg2 = cfg;
-    cfg2.x_min = -19000;
-    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg2, err, sizeof(err)) == 0);
-
-    char first[600];
-    char prev[600];
-    snprintf(first, sizeof(first), "%s.first.bak", active);
-    snprintf(prev, sizeof(prev), "%s/input/loong-gamepad-calibration.previous.json", root);
-    CHECK(file_exists(first));
-    CHECK(file_exists(prev));
-    char fbuf[2048] = {0};
-    read_text(first, fbuf, sizeof(fbuf));
-    CHECK(strstr(fbuf, "\"x_min\": -21000") != NULL);   /* original preserved */
-    char abuf[2048] = {0};
-    read_text(active, abuf, sizeof(abuf));
-    CHECK(strstr(abuf, "\"x_min\": -19000") != NULL);   /* active updated */
-
-    unsetenv("USERDATA_PATH");
-}
-
-/* The same MLP1 on xylem: mainline's stick, in its own units, saved where
-   Leaf's xylem input proxy reads it, and no driver center to re-read. */
-static void test_mlp1_xylem_detect_and_profile(void)
-{
-    clear_path_envs();
-    char devices_template[] = "/tmp/calibrage-devices-XXXXXX";
-    int fd = mkstemp(devices_template);
-    CHECK(fd >= 0);
-    if (fd < 0)
-        return;
-    close(fd);
-    FILE *f = fopen(devices_template, "w");
-    fputs("I: Bus=0019 Vendor=0001 Product=0001 Version=0100\n"
-          "N: Name=\"gpio-keys-vol\"\n\n"
-          "N: Name=\"retrogame_joypad\"\n"
-          "S: Sysfs=/devices/platform/rocknix-joypad/input/input3\n\n"
-          "N: Name=\"Leaf Gamepad\"\n\n", f);
-    fclose(f);
-    CHECK(jc_platform_input_devices_are_xylem(devices_template));
-    f = fopen(devices_template, "w");
-    fputs("N: Name=\"Loong Gamepad\"\n"
-          "S: Sysfs=/devices/platform/loong1_joypad/input/input2\n\n", f);
-    fclose(f);
-    CHECK(!jc_platform_input_devices_are_xylem(devices_template));
-    unlink(devices_template);
-    CHECK(!jc_platform_input_devices_are_xylem("/nonexistent/devices"));
-
-    setenv("CALIBRAGE_PLATFORM", "mlp1-xylem", 1);
-    const jc_platform_info *p = jc_platform_current();
-    CHECK(p->id == JC_PLATFORM_MLP1);
-    CHECK(strcmp(p->id_name, "mlp1") == 0);
-    CHECK(p->raw_min == -1800 && p->raw_max == 1800);
-    CHECK(!p->can_recenter);
-    CHECK(strcmp(p->input_name, "retrogame_joypad") == 0);
-
-    jc_config defaults;
-    jc_config_default(&defaults);
-    CHECK(defaults.x_min == -1800 && defaults.x_max == 1800);
-    CHECK(defaults.center_noise == 54);
-    CHECK(jc_config_valid(&defaults));
-
-    char root_template[] = "/tmp/calibrage-mlp1-xylem-XXXXXX";
-    char *root = mkdtemp(root_template);
-    CHECK(root != NULL);
-    if (!root)
-        return;
-    setenv("USERDATA_PATH", root, 1);
     jc_config cfg = { .x_min = -1700, .x_max = 1750, .y_min = -1690,
                       .y_max = 1720, .x_zero = 0, .y_zero = 0,
                       .center_noise = 60 };
     char err[160] = {0};
     CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
+
     char active[512];
     snprintf(active, sizeof(active), "%s/input/leaf-gamepad-calibration.json", root);
     CHECK(file_exists(active));
-    char stock[512];
-    snprintf(stock, sizeof(stock), "%s/input/loong-gamepad-calibration.json", root);
-    CHECK(!file_exists(stock));
+    char old_stock[512];
+    snprintf(old_stock, sizeof(old_stock), "%s/input/loong-gamepad-calibration.json", root);
+    CHECK(!file_exists(old_stock));
+
     char buf[2048] = {0};
     read_text(active, buf, sizeof(buf));
+    CHECK(strstr(buf, "\"platform\": \"mlp1\"") != NULL);
     CHECK(strstr(buf, "\"device_name\": \"retrogame_joypad\"") != NULL);
     CHECK(strstr(buf, "\"declared_min\": -1800, \"declared_max\": 1800") != NULL);
+    CHECK(strstr(buf, "\"x_min\": -1700") != NULL);
     CHECK(strstr(buf, "\"x_max\": 1750") != NULL);
+    CHECK(strstr(buf, "\"x_zero\": 0") != NULL);
+    CHECK(strstr(buf, "\"y_zero\": 0") != NULL);
+    CHECK(strstr(buf, "\"center_noise\": 60") != NULL);
+    CHECK(strstr(buf, "\"normalized_abs_max\": 32767") != NULL);
+
+    /* Read it back. */
     jc_config loaded = {0};
     CHECK(jc_profile_load_mlp1(&loaded) == 0);
-    CHECK(loaded.x_max == 1750 && loaded.center_noise == 60);
+    CHECK(loaded.x_min == -1700);
+    CHECK(loaded.x_max == 1750);
+    CHECK(loaded.y_min == -1690);
+    CHECK(loaded.y_max == 1720);
+    CHECK(loaded.x_zero == 0);
+    CHECK(loaded.y_zero == 0);
+    CHECK(loaded.center_noise == 60);
 
-    cfg.x_min = -1600;
-    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg, err, sizeof(err)) == 0);
+    /* Second save: .first.bak keeps the original, .previous.json tracks prior,
+       and active is updated. */
+    jc_config cfg2 = cfg;
+    cfg2.x_min = -1600;
+    CHECK(jc_config_save_stick(JC_STICK_LEFT, &cfg2, err, sizeof(err)) == 0);
+
+    char first[600];
     char prev[600];
+    snprintf(first, sizeof(first), "%s.first.bak", active);
     snprintf(prev, sizeof(prev), "%s/input/leaf-gamepad-calibration.previous.json", root);
+    CHECK(file_exists(first));
     CHECK(file_exists(prev));
-
-    /* Test Stick raw-axis preview on mlp1-xylem (driver-centered, Y not reversed). */
-    CHECK(JC_PLATFORM_DRIVER_CENTERED(p));
-    float nx = 9.0f, ny = 9.0f;
-    jc_config_map_raw_stick(&defaults, 0, 0, &nx, &ny);
-    CHECK(nx == 0.0f && ny == 0.0f);
-    jc_config_map_raw_stick(&defaults, 1800, 0, &nx, &ny);
-    CHECK(fabsf(nx - 1.0f) < 1e-5f && ny == 0.0f);
-    jc_config_map_raw_stick(&defaults, 0, 1800, &nx, &ny);
-    CHECK(nx == 0.0f && fabsf(ny - 1.0f) < 1e-5f);
-    unsetenv("USERDATA_PATH");
-}
-
-static void test_mlp1_center_recalibrate(void)
-{
-    clear_path_envs();
-    setenv("CALIBRAGE_PLATFORM", "mlp1", 1);
-    char root_template[] = "/tmp/calibrage-adc-XXXXXX";
-    char *root = mkdtemp(root_template);
-    CHECK(root != NULL);
-    if (!root)
-        return;
-    setenv("USERDATA_PATH", root, 1);
-
-    char adc[512], calx[512], caly[512];
-    snprintf(adc, sizeof(adc), "%s/adc_cal", root);
-    snprintf(calx, sizeof(calx), "%s/cal_x", root);
-    snprintf(caly, sizeof(caly), "%s/cal_y", root);
-    write_text(adc, "adc[0]->cal = -58817\n");
-    write_text(calx, "-58817\n-58817\n");
-    write_text(caly, "-57449\n-57449\n");
-    setenv("CALIBRAGE_ADC_CAL_PATH", adc, 1);
-    setenv("CALIBRAGE_JOYSTICK_CAL_X", calx, 1);
-    setenv("CALIBRAGE_JOYSTICK_CAL_Y", caly, 1);
-
-    char result[160] = {0};
-    CHECK(jc_center_recalibrate_mlp1(result, sizeof(result)) == 0);
-
-    char buf[64] = {0};
-    read_text(adc, buf, sizeof(buf));
-    CHECK(strchr(buf, '1') != NULL);   /* trigger written */
-
-    char bx[600], by[600];
-    snprintf(bx, sizeof(bx), "%s/input/stock-backups/joystick_cal_x.first.bak", root);
-    snprintf(by, sizeof(by), "%s/input/stock-backups/joystick_cal_y.first.bak", root);
-    CHECK(file_exists(bx));
-    CHECK(file_exists(by));
-    char bxb[64] = {0};
-    read_text(bx, bxb, sizeof(bxb));
-    CHECK(strstr(bxb, "-58817") != NULL);   /* original center-history preserved */
+    char fbuf[2048] = {0};
+    read_text(first, fbuf, sizeof(fbuf));
+    CHECK(strstr(fbuf, "\"x_min\": -1700") != NULL);   /* original preserved */
+    char pbuf[2048] = {0};
+    read_text(prev, pbuf, sizeof(pbuf));
+    CHECK(strstr(pbuf, "\"x_min\": -1700") != NULL);   /* previous preserved */
+    char abuf[2048] = {0};
+    read_text(active, abuf, sizeof(abuf));
+    CHECK(strstr(abuf, "\"x_min\": -1600") != NULL);   /* active updated */
 
     unsetenv("USERDATA_PATH");
-    unsetenv("CALIBRAGE_ADC_CAL_PATH");
-    unsetenv("CALIBRAGE_JOYSTICK_CAL_X");
-    unsetenv("CALIBRAGE_JOYSTICK_CAL_Y");
 }
 
 static void test_rgdsplus_detect_and_profile(void)
@@ -836,7 +736,6 @@ static void test_rgdsplus_detect_and_profile(void)
     CHECK(strcmp(p->id_name, "rgdsplus") == 0);
     CHECK(!JC_PLATFORM_HAS_RIGHT_STICK(p));
     CHECK(p->raw_min == 15 && p->raw_max == 940);
-    CHECK(!p->can_recenter);
     CHECK(!JC_PLATFORM_DRIVER_CENTERED(p));
     CHECK(p->driver_deadzone == 48);
     CHECK(p->y_reversed);
@@ -929,8 +828,6 @@ int main(void)
     test_mlp1_signed_defaults_capture_and_normalize();
     test_center_stability();
     test_mlp1_profile_save_and_backup();
-    test_mlp1_center_recalibrate();
-    test_mlp1_xylem_detect_and_profile();
     test_rgdsplus_detect_and_profile();
     test_save_restore_and_reload();
     test_tg5040_save_restore_and_restart_signal();

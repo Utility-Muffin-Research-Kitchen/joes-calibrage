@@ -1,50 +1,50 @@
 # Joe's Calibrage
 
-Analog-stick calibration for the **Miniloong Pocket 1 (MLP1)**, built for the
-[Leaf](https://github.com/Utility-Muffin-Research-Kitchen) launcher. It measures
-the stick's real physical range, saves a per-device calibration profile, and lets
-Leaf normalize the stick so games and apps see the full range.
+Analog-stick calibration for **Leaf** handhelds (**Miniloong Pocket 1** and
+**Anbernic RG DS Plus**), built for the
+[Leaf](https://github.com/Utility-Muffin-Research-Kitchen) launcher on xylem.
+It measures the stick's real physical range, saves a per-device calibration
+profile, and lets Leaf normalize the stick so games and apps see the full range.
 
 This is a UMRK fork of [`Helaas/nextui-Joe-s-Calibrage-pak`](https://github.com/Helaas/nextui-Joe-s-Calibrage-pak),
-retargeted from NextUI (Miyoo/TrimUI) to MLP1/Leaf. The UI runs on **Catastrophe**
+retargeted from NextUI (Miyoo/TrimUI) to Leaf. The UI runs on **Catastrophe**
 (Leaf's toolkit), so it inherits the launcher's theme, font, and chrome.
 
 ## The problem it solves
 
-The MLP1 stick under-throws: the kernel advertises a full signed 16-bit range
-(`-32768..32767`), but the stick physically only reaches about `-22000..24000`,
-and the exact range varies from unit to unit. Anything that trusts the advertised
-range therefore sees a partial throw — for example, an analog game where the stick
-only ever reaches a walk instead of a full run.
-
-Leaf ships a default range that every measured unit reaches, so the stick works
-without calibrating. Joe's Calibrage captures your unit's real range when you want
-the full throw tuned to it.
+Analog sticks vary in physical throw and resting center from unit to unit.
+Leaf ships built-in board defaults (`-1800..1800` centered at `0` with flat
+`54` on MLP1 `retrogame_joypad`; `15..940` with deadzone floor `48` on RG DS
+Plus `adc-joystick`) so the stick works out of the box. Joe's Calibrage
+captures your unit's real range (and resting center on boards whose driver
+does not center itself) when you want full travel tuned to your stick.
 
 ## How it works
 
 1. **Capture** — the app reads the raw stick from the kernel input device
-   (evdev `ABS_X` / `ABS_Y`) while you roll the stick around its edge. It does
-   not capture a center: the stick driver re-centers at every boot and reports
-   0 inside its own deadzone, so the profile keeps the driver's zero and uses
-   that deadzone (1800).
+   (evdev `ABS_X` / `ABS_Y`) while you roll the stick around its edge. On MLP1
+   the `rocknix-joypad` driver centers at boot and keeps zero at `0` with a
+   deadzone floor of `54`, so only the edge range is captured; on RG DS Plus
+   a second step captures the resting center as well.
 2. **Profile** — it writes a calibration profile to the durable user-data tree:
 
    ```text
-   $USERDATA_PATH/input/loong-gamepad-calibration.json
+   $USERDATA_PATH/input/leaf-gamepad-calibration.json
    ```
 
    On MLP1 that resolves to
-   `/mnt/sdcard/.userdata/mlp1/input/loong-gamepad-calibration.json`.
-3. **Normalize** — Leaf's input layer (`jawakad`'s MLP1 input proxy) reads the
-   profile and remaps `ABS_X`/`ABS_Y` to the full range with deadzone-aware
-   per-axis scaling, so every consumer of the virtual gamepad — RetroArch and
-   the launcher alike — gets the corrected throw. The profile is loaded at
+   `/mnt/sdcard/.userdata/mlp1/input/leaf-gamepad-calibration.json`, and on
+   RG DS Plus to
+   `/mnt/sdcard/.userdata/rgdsplus/input/leaf-gamepad-calibration.json`.
+3. **Normalize** — Leaf's input proxy (`jawakad`) reads the profile and remaps
+   `ABS_X`/`ABS_Y` to the full range on the virtual **Leaf Gamepad** with
+   deadzone-aware per-axis scaling, so every consumer — RetroArch and the
+   launcher alike — gets the corrected throw. The profile is loaded at
    launcher startup.
 
 ## Menu
 
-The MLP1 has a single analog stick, so the UI is single-stick.
+Both supported boards have a single analog stick, so the UI is single-stick.
 
 - **Test Stick** — live view of the stick position, to confirm what apps see.
 - **Calibrate** — roll the stick around the edge, then press **A** to save.
@@ -89,17 +89,18 @@ make test-native
 # Cross-compile the aarch64 binary + assemble the .pak (Docker xylem-toolchain)
 make package-platform PLATFORM=mlp1
 #   -> build/mlp1/package/Joe's Calibrage.pak
+make package-platform PLATFORM=rgdsplus
+#   -> build/rgdsplus/package/Joe's Calibrage.pak
 
 # Desktop dev build (needs the sibling Catastrophe checkout + brew SDL2)
 make mac
 ```
 
-Leaf stages the app through its own dispatcher
-(`make stage-app APP=joes-calibrage DEVICE=mlp1`), which calls
-`make package-platform PLATFORM=mlp1` and deploys the resulting pak.
+Leaf stages the app for xylem (`xylem/stage-xylem.sh --bundled`), picking up
+each board's package from `make package-platform PLATFORM=<board>`.
 
 ## License
 
 MIT, inherited from the upstream project. See [LICENSE](LICENSE). Upstream
 attribution to Helaas is retained; the calibration engine (capture math, config
-parsing) is the upstream's, adapted here for MLP1's signed evdev input.
+parsing) is the upstream's, adapted here for Leaf's evdev input.

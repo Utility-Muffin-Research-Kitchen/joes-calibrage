@@ -1,6 +1,5 @@
 #include "calibrage.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -82,64 +81,18 @@ static const jc_platform_info platform_tg5050 = {
     .raw_format = JC_RAW_FORMAT_TG5050,
 };
 
-/* Miniloong Pocket 1 (Leaf). Single analog stick read from evdev EV_ABS, signed
-   16-bit axes. Calibration persists as a JSON profile under USERDATA_PATH/input
-   (see config.c), not the stock joypad.config files; the runtime that consumes
-   it is Jawaka's input proxy. */
+/* Miniloong Pocket 1 on xylem: single analog stick on rocknix-joypad, named
+   "retrogame_joypad" by the device tree, with axes of -1800..1800 centred at 0
+   by the driver and flat 54. Uses Leaf's board calibration profile under
+   .userdata/mlp1/input. */
 static const jc_platform_info platform_mlp1 = {
-    .id = JC_PLATFORM_MLP1,
-    .id_name = "mlp1",
-    .display_name = "Miniloong Pocket 1",
-    .raw_min = -32768,
-    .raw_max = 32767,
-    .min_range = 12000,
-    /* Leaf's built-in calibration (Jawaka jw_calibration_default), which every
-       measured unit reaches. Keep the two in step. */
-    .default_x_min = -21000,
-    .default_x_max = 23000,
-    .default_y_min = -21000,
-    .default_y_max = 23000,
-    .default_x_zero = 0,
-    .default_y_zero = 0,
-    .sd_userdata_root = "/mnt/sdcard/.userdata/mlp1/input",
-    .runtime_userdata_root = "/mnt/sdcard/.userdata/mlp1/input",
-    .inputd_dir = NULL,
-    .reload_trigger_path = NULL,
-    .joy_type_path = NULL,
-    .raw_combined_device = NULL,   /* discovered by name from /proc/bus/input/devices */
-    .raw_left_device = NULL,
-    .raw_right_device = NULL,
-    .calibration_flag_path = NULL,
-    .raw_baud = 0,
-    .raw_format = JC_RAW_FORMAT_MLP1,
-    /* loong1-joystick re-centers at every boot (median of its last nine
-       boot-time readings) and reports exactly 0 within 1800 of center (DT
-       button-adc-deadzone). The kernel's fuzz (1152) then averages that 0 into
-       a leftover that latches, so a resting stick's reading is not its rest
-       and a center capture only measures that leftover. */
-    .driver_deadzone = 1800,
-    .driver_centered = true,
-    .input_name = "Loong Gamepad",
-    .profile_name = "loong-gamepad-calibration.json",
-    .profile_previous_name = "loong-gamepad-calibration.previous.json",
-    .can_recenter = true,
-};
-
-/* The same Miniloong Pocket 1 on xylem, Leaf's own OS: the stick is
-   mainline's rocknix-joypad, named "retrogame_joypad" by the device tree,
-   with axes of -1800..1800 centred at 0 by the driver, flat 54, and every
-   unit reaching the full range. Leaf's input proxy on xylem reads its own
-   profile in these units (Jawaka's leaf-gamepad-calibration.json), never
-   stock's, and the driver has no center to re-read. */
-static const jc_platform_info platform_mlp1_xylem = {
     .id = JC_PLATFORM_MLP1,
     .id_name = "mlp1",
     .display_name = "Miniloong Pocket 1",
     .raw_min = -1800,
     .raw_max = 1800,
-    /* Stock's 12000 of 65535, on this scale */
     .min_range = 660,
-    /* Leaf's built-in calibration on xylem (Jawaka's board table) */
+    /* Leaf's built-in calibration (Jawaka's board table) */
     .default_x_min = -1800,
     .default_x_max = 1800,
     .default_y_min = -1800,
@@ -163,7 +116,6 @@ static const jc_platform_info platform_mlp1_xylem = {
     .input_name = "retrogame_joypad",
     .profile_name = "leaf-gamepad-calibration.json",
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
-    .can_recenter = false,
     /* SDL 2.32's own mapping for this device with A and B by label: A is
        BTN_EAST (b1), B is BTN_SOUTH (b0), the d-pad buttons 13 to 16 */
     .sdl_mapping = "03009b4d4b4800000111000000010000,retrogame_joypad,"
@@ -207,7 +159,6 @@ static const jc_platform_info platform_rgdsplus = {
     .input_name = "adc-joystick",
     .profile_name = "leaf-gamepad-calibration.json",
     .profile_previous_name = "leaf-gamepad-calibration.previous.json",
-    .can_recenter = false,
     .y_reversed = true,
     /* SDL 2.32's own mapping for gpio-keys-control with A and B by label:
        A is BTN_EAST (b1), B is BTN_SOUTH (b0), X is BTN_NORTH (b2),
@@ -224,40 +175,6 @@ static int env_is(const char *env, const char *value)
     return env && strcmp(env, value) == 0;
 }
 
-bool jc_platform_input_devices_are_xylem(const char *path)
-{
-    FILE *f = fopen(path, "r");
-    bool loong = false;
-    bool xylem = false;
-    if (f) {
-        char line[512];
-        while (fgets(line, sizeof(line), f)) {
-            if (strncmp(line, "N: Name=", 8) != 0)
-                continue;
-            if (strstr(line, "\"" "Loong Gamepad" "\""))
-                loong = true;
-            else if (strstr(line, "\"" "retrogame_joypad" "\""))
-                xylem = true;
-        }
-        fclose(f);
-    }
-    return xylem && !loong;
-}
-
-#if defined(PLATFORM_MLP1)
-/* Read once; CALIBRAGE_INPUT_DEVICES stands in for /proc/bus/input/devices. */
-static bool mlp1_on_xylem(void)
-{
-    static int cached = -1;
-    if (cached < 0) {
-        const char *path = getenv("CALIBRAGE_INPUT_DEVICES");
-        cached = jc_platform_input_devices_are_xylem(
-            path && path[0] ? path : "/proc/bus/input/devices") ? 1 : 0;
-    }
-    return cached == 1;
-}
-#endif
-
 const jc_platform_info *jc_platform_current(void)
 {
     const char *env = getenv("CALIBRAGE_PLATFORM");
@@ -267,15 +184,13 @@ const jc_platform_info *jc_platform_current(void)
         return &platform_tg5040;
     if (env_is(env, "my355"))
         return &platform_my355;
-    if (env_is(env, "mlp1"))
+    if (env_is(env, "mlp1") || env_is(env, "mlp1-xylem"))
         return &platform_mlp1;
-    if (env_is(env, "mlp1-xylem"))
-        return &platform_mlp1_xylem;
     if (env_is(env, "rgdsplus"))
         return &platform_rgdsplus;
 
 #if defined(PLATFORM_MLP1)
-    return mlp1_on_xylem() ? &platform_mlp1_xylem : &platform_mlp1;
+    return &platform_mlp1;
 #elif defined(PLATFORM_RGDSPLUS)
     return &platform_rgdsplus;
 #elif defined(PLATFORM_TG5050)

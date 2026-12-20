@@ -66,7 +66,6 @@ typedef enum {
     UI_ACTION_TEST = 0,
     UI_ACTION_CAL_LEFT,
     UI_ACTION_CAL_RIGHT,
-    UI_ACTION_CENTER,
     UI_ACTION_VALUES,
     UI_ACTION_RESTORE,
     UI_ACTION_QUIT,
@@ -106,8 +105,8 @@ static ui_action show_main_menu(void)
 {
     bool dual = JC_PLATFORM_HAS_RIGHT_STICK(jc_platform_current());
 
-    /* Single-stick platforms (MLP1) drop the right-stick entry and label the
-       lone calibration T("Calibrate") rather than T("Calibrate Left"). A parallel map
+    /* Single-stick platforms drop the right-stick entry and label the lone
+       calibration "Calibrate" rather than "Calibrate Left". A parallel map
        keeps the selected index pointing at the right action. */
     cat_list_item items_dual[] = {
         CAT_LIST_ITEM(T("Test Sticks"), NULL),
@@ -119,7 +118,6 @@ static ui_action show_main_menu(void)
     cat_list_item items_single[] = {
         CAT_LIST_ITEM(T("Test Stick"), NULL),
         CAT_LIST_ITEM(T("Calibrate"), NULL),
-        CAT_LIST_ITEM(T("Center Stick"), NULL),
         CAT_LIST_ITEM(T("View Values"), NULL),
         CAT_LIST_ITEM(T("Restore Backup"), NULL),
     };
@@ -128,28 +126,12 @@ static ui_action show_main_menu(void)
         UI_ACTION_VALUES, UI_ACTION_RESTORE,
     };
     static const ui_action map_single[] = {
-        UI_ACTION_TEST, UI_ACTION_CAL_LEFT, UI_ACTION_CENTER,
-        UI_ACTION_VALUES, UI_ACTION_RESTORE,
-    };
-    /* A driver with no center to re-read (the MLP1 on xylem) */
-    cat_list_item items_fixed_center[] = {
-        CAT_LIST_ITEM(T("Test Stick"), NULL),
-        CAT_LIST_ITEM(T("Calibrate"), NULL),
-        CAT_LIST_ITEM(T("View Values"), NULL),
-        CAT_LIST_ITEM(T("Restore Backup"), NULL),
-    };
-    static const ui_action map_fixed_center[] = {
         UI_ACTION_TEST, UI_ACTION_CAL_LEFT, UI_ACTION_VALUES, UI_ACTION_RESTORE,
     };
 
     cat_list_item *items = dual ? items_dual : items_single;
-    int count = 5;
+    int count = dual ? 5 : 4;
     const ui_action *map = dual ? map_dual : map_single;
-    if (!dual && !jc_platform_current()->can_recenter) {
-        items = items_fixed_center;
-        count = 4;
-        map = map_fixed_center;
-    }
 
     cat_footer_item footer[] = {
         { .button = CAT_BTN_B, .label = T("Quit") },
@@ -829,20 +811,6 @@ static void restore_backup_flow(void)
         show_message(T("Backups restored."), false);
 }
 
-/* Kernel-level recenter (MLP1): re-reads the ADC center with the stick released,
-   so a drifting rest position is zeroed at the driver. */
-static void center_stick_flow(void)
-{
-    if (!show_confirm(T("Let go of the stick and keep it centered, then confirm."),
-                      T("Recenter")))
-        return;
-    char result[160] = {0};
-    if (jc_center_recalibrate_mlp1(result, sizeof(result)) != 0)
-        show_message(result[0] ? result : T("Could not recenter the stick."), true);
-    else
-        show_message(result[0] ? result : T("Center reset."), false);
-}
-
 void jc_ui_run(void)
 {
     for (;;) {
@@ -855,9 +823,6 @@ void jc_ui_run(void)
             break;
         case UI_ACTION_CAL_RIGHT:
             calibrate_stick(JC_STICK_RIGHT);
-            break;
-        case UI_ACTION_CENTER:
-            center_stick_flow();
             break;
         case UI_ACTION_VALUES:
             show_values_screen();

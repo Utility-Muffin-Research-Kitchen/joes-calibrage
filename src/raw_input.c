@@ -58,12 +58,11 @@ static int evdev_handler_event_num(const char *handlers)
     return -1;
 }
 
-/* Find the MLP1 pad's evdev node by name (the platform's input_name: stock's
-   "Loong Gamepad", xylem's "retrogame_joypad") in /proc/bus/input/devices.
-   The driver exposes two nodes: a physical one (Sysfs under /platform/) and a
-   virtual uinput one (Sysfs under /virtual/). prefer_physical picks the physical
-   node (raw calibration source); otherwise the virtual node (what apps see).
-   Falls back to the other kind if only one exists. Returns 0 on success. */
+/* Find the board's stick evdev node by name (the platform's input_name, e.g.
+   "retrogame_joypad" or "adc-joystick") in /proc/bus/input/devices. When both
+   a physical node (Sysfs under /platform/) and a virtual uinput node exist,
+   prefer_physical picks the physical node; falls back to the other kind if
+   only one exists. Returns 0 on success. */
 static int jc_mlp1_find_gamepad(bool prefer_physical, char *out, size_t out_size)
 {
     FILE *f = fopen("/proc/bus/input/devices", "r");
@@ -234,7 +233,7 @@ static int open_stream(jc_raw_reader *reader, int index, const char *path,
 {
     jc_raw_stream *stream = &reader->streams[index];
     if (!path || !path[0]) {
-        set_reader_error(reader, T("No input device found (is the Loong Gamepad present?)"));
+        set_reader_error(reader, T("No analog stick found."));
         return -1;
     }
     stream->fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
@@ -494,11 +493,9 @@ static int poll_stream(jc_raw_reader *reader, jc_raw_stream *stream, jc_raw_samp
     return got;
 }
 
-/* MLP1 reads the evdev stick. evdev only emits EV_ABS events when the value
-   *changes*, so instead we read the absolute position with EVIOCGABS every poll,
-   no event required. It is the last *reported* value: at rest that is a
-   leftover the kernel's fuzz latched (see platform.c), which is why MLP1
-   captures only the range. The event queue is still drained each poll so the
+/* Leaf boards read the evdev stick. evdev only emits EV_ABS events when the
+   value changes, so instead we read the absolute position with EVIOCGABS every
+   poll, no event required. The event queue is still drained each poll so the
    kernel buffer can't overflow. */
 static int poll_evdev(jc_raw_reader *reader, jc_raw_sample *out)
 {
@@ -663,7 +660,7 @@ int jc_raw_begin_calibration(char *err, size_t err_size)
 {
     const char *path = calibrating_flag_path();
     if (!path || !path[0]) {
-        /* No stock input daemon to back off (e.g. MLP1: Jawaka already releases
+        /* No input daemon to back off (Leaf boards: Jawaka already releases
            the pad grab for app launches). Nothing to flag. */
         return 0;
     }

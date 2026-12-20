@@ -59,13 +59,11 @@ typedef struct {
     jc_raw_format raw_format;
     int driver_deadzone;   /* >0: floor for runtime deadzone & default center_noise */
     bool driver_centered;  /* true: driver centers stick at boot (no center step) */
-    /* MLP1 only: the stick's evdev device, found by name; the profile Leaf's
-       input proxy reads under $USERDATA_PATH/input, and its previous copy; and
-       whether the driver can re-read its center (stock's adc_cal). */
+    /* Leaf boards: the stick's evdev device, found by name, and the profile
+       Leaf's input proxy reads under $USERDATA_PATH/input and its previous copy. */
     const char *input_name;
     const char *profile_name;
     const char *profile_previous_name;
-    bool can_recenter;
     /* An SDL game controller mapping for the stick's own device, or NULL. The
        app reads the board's pad directly (pak.json raw_input), and SDL's own
        mapping for it goes by position, which swaps a Nintendo layout's A and
@@ -142,9 +140,6 @@ typedef struct {
 } jc_raw_reader;
 
 const jc_platform_info *jc_platform_current(void);
-/* Whether an input device list (/proc/bus/input/devices) is an MLP1 on xylem,
-   Leaf's own OS: mainline's "retrogame_joypad" and no stock "Loong Gamepad". */
-bool jc_platform_input_devices_are_xylem(const char *path);
 const char *jc_platform_id_name(void);
 const char *jc_platform_display_name(void);
 
@@ -154,8 +149,7 @@ int jc_config_format(const jc_config *cfg, char *buf, size_t buf_size);
 bool jc_config_valid(const jc_config *cfg);
 int jc_config_load_pair(jc_config_pair *pair, char *err, size_t err_size);
 int jc_config_save_stick(jc_stick stick, const jc_config *cfg, char *err, size_t err_size);
-int jc_profile_load_mlp1(jc_config *out);   /* read back the MLP1 JSON profile */
-int jc_center_recalibrate_mlp1(char *result, size_t result_size);  /* adc_cal recenter */
+int jc_profile_load_mlp1(jc_config *out);   /* read back the Leaf JSON profile */
 int jc_config_restore_backup(char *err, size_t err_size);
 int jc_config_trigger_reload(char *err, size_t err_size);
 int jc_config_apply_reload(char *err, size_t err_size);
