@@ -15,10 +15,8 @@ if [ -z "${PLATFORM:-}" ]; then
   esac
 fi
 PLATFORM="${PLATFORM:-mlp1}"
-for root in "${SDCARD_PATH:-/mnt/sdcard}" /mnt/sdcard /media/sdcard1; do
-  env_sh="$root/.system/leaf/platforms/$PLATFORM/launcher/env.sh"
-  if [ -f "$env_sh" ]; then . "$env_sh"; break; fi
-done
+env_sh="${SDCARD_PATH:-/mnt/sdcard}/.system/leaf/platforms/$PLATFORM/launcher/env.sh"
+if [ -f "$env_sh" ]; then . "$env_sh"; fi
 
 BIN="$PAK_DIR/bin/joes-calibrage"
 # Logs belong in the durable user-data tree, never the release-managed pak dir.

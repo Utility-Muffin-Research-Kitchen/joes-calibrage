@@ -45,15 +45,6 @@ msgstr "校准值无效。"
 msgid "Cancel"
 msgstr "取消"
 
-msgid "Center Stick"
-msgstr "摇杆居中"
-
-msgid "Center reset."
-msgstr "已重置摇杆中心。"
-
-msgid "Center reset.%s%s"
-msgstr "已重置摇杆中心。%s%s"
-
 msgid "Config is missing required fields."
 msgstr "配置缺少必需字段。"
 
@@ -93,9 +84,6 @@ msgstr "无法读取 %s：%s"
 msgid "Could not read raw stick stream."
 msgstr "无法读取原始摇杆数据流。"
 
-msgid "Could not recenter the stick."
-msgstr "无法重新居中摇杆。"
-
 msgid "Could not replace %s: %s"
 msgstr "无法替换 %s：%s"
 
@@ -108,9 +96,6 @@ msgstr "无法恢复备份。"
 msgid "Could not trigger input reload: %s"
 msgstr "无法触发输入重载：%s"
 
-msgid "Could not trigger recenter."
-msgstr "无法触发重新居中。"
-
 msgid "Could not write %s: %s"
 msgstr "无法写入 %s：%s"
 
@@ -119,9 +104,6 @@ msgstr "左"
 
 msgid "Joe's Calibrage"
 msgstr "摇杆校准"
-
-msgid "Let go of the stick and keep it centered, then confirm."
-msgstr "松开摇杆并保持居中，然后确认。"
 
 msgid "Loaded defaults for missing calibration files."
 msgstr "校准文件缺失，已载入默认值。"
@@ -141,14 +123,14 @@ msgstr "请朝各个方向更大幅度地推动摇杆。"
 msgid "Next"
 msgstr "下一步"
 
+msgid "No analog stick found."
+msgstr "未找到模拟摇杆。"
+
 msgid "No calibration backups found."
 msgstr "未找到校准备份。"
 
 msgid "No input"
 msgstr "无输入"
-
-msgid "No input device found (is the Loong Gamepad present?)"
-msgstr "未找到输入设备（Loong Gamepad 是否已连接？）"
 
 msgid "Not enough center samples."
 msgstr "中心采样不足。"
@@ -185,9 +167,6 @@ msgstr "原始输入：%s"
 
 msgid "Raw: L %s  R %s"
 msgstr "原始输入：左 %s 右 %s"
-
-msgid "Recenter"
-msgstr "重新居中"
 
 msgid "Refusing to save invalid calibration values."
 msgstr "拒绝保存无效的校准值。"

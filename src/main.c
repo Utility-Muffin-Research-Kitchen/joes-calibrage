@@ -19,7 +19,7 @@ int main(int argc, char *argv[])
     /* Load translations (UMRK_LANGUAGE/JAWAKA_LANGUAGE) before the UI starts. */
     jc_i18n_init();
 
-    /* Before SDL starts: the board's pad by its labels (xylem) */
+    /* Before SDL starts: map the board's pad by its labels. */
     const char *mapping = jc_platform_current()->sdl_mapping;
     if (mapping)
         setenv("SDL_GAMECONTROLLERCONFIG", mapping, 0);

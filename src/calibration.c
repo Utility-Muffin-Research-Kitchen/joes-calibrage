@@ -136,8 +136,8 @@ int jc_capture_make_config(const jc_calibration_capture *cap, jc_config *out,
 
     const jc_platform_info *platform = jc_platform_current();
     if (JC_PLATFORM_DRIVER_CENTERED(platform)) {
-        /* Only the range is the unit's own. Center samples are ignored: a
-           resting stick reads a latched leftover, not where it rests. */
+        /* Only the range is the unit's own: the driver centers the stick
+           itself, so center samples are ignored. */
         out->x_min = jc_clamp_raw(cap->x_min);
         out->x_max = jc_clamp_raw(cap->x_max);
         out->y_min = jc_clamp_raw(cap->y_min);
