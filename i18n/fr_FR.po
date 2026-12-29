@@ -1,0 +1,271 @@
+# French translation for Joe's Calibrage.
+# Keyed on the English UI string, same contract as Thing-File's i18n tables.
+# Contributed by RobinC (Jawaka#293), 2026-11-28.
+# On import: eight strings the app no longer has were dropped, and
+# "No analog stick found." was added (draft, not from RobinC).
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s (%s)"
+msgstr "%s (%s)"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Backup path too long."
+msgstr "Chemin de sauvegarde trop long."
+
+msgid "Backups restored, but input restart failed."
+msgstr "Sauvegardes restaurées, mais le redémarrage de l'entrée a échoué."
+
+msgid "Backups restored."
+msgstr "Sauvegardes restaurées."
+
+msgid "Calibrate"
+msgstr "Calibrer"
+
+msgid "Calibrate Left"
+msgstr "Calibrer le stick gauche"
+
+msgid "Calibrate Right"
+msgstr "Calibrer le stick droit"
+
+msgid "Calibration cancelled."
+msgstr "Calibration annulée."
+
+msgid "Calibration path too long."
+msgstr "Chemin de calibration trop long."
+
+msgid "Calibration saved, but input restart failed."
+msgstr "Calibration enregistrée, mais le redémarrage de l'entrée a échoué."
+
+msgid "Calibration saved."
+msgstr "Calibration enregistrée."
+
+msgid "Calibration values are invalid."
+msgstr "Les valeurs de calibration sont invalides."
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Config is missing required fields."
+msgstr "Champs obligatoires manquants dans la configuration."
+
+msgid "Config path too long."
+msgstr "Chemin de configuration trop long."
+
+msgid "Config values are out of range."
+msgstr "Les valeurs de configuration sont hors plage."
+
+msgid "Could not close %s: %s"
+msgstr "Impossible de fermer %s : %s"
+
+msgid "Could not create %s"
+msgstr "Impossible de créer %s"
+
+msgid "Could not create %s: %s"
+msgstr "Impossible de créer %s : %s"
+
+msgid "Could not create backup for %s"
+msgstr "Impossible de créer une sauvegarde pour %s"
+
+msgid "Could not create parent directory for %s"
+msgstr "Impossible de créer le répertoire parent pour %s"
+
+msgid "Could not flush %s: %s"
+msgstr "Impossible de vider le tampon de %s : %s"
+
+msgid "Could not format calibration values."
+msgstr "Impossible de formater les valeurs de calibration."
+
+msgid "Could not open %s: %s"
+msgstr "Impossible d'ouvrir %s : %s"
+
+msgid "Could not read %s: %s"
+msgstr "Impossible de lire %s : %s"
+
+msgid "Could not read raw stick stream."
+msgstr "Impossible de lire le flux brut du stick."
+
+msgid "Could not replace %s: %s"
+msgstr "Impossible de remplacer %s : %s"
+
+msgid "Could not restart trimui_inputd."
+msgstr "Impossible de redémarrer trimui_inputd."
+
+msgid "Could not restore backups."
+msgstr "Impossible de restaurer les sauvegardes."
+
+msgid "Could not trigger input reload: %s"
+msgstr "Impossible de déclencher le rechargement de l'entrée : %s"
+
+msgid "Could not write %s: %s"
+msgstr "Impossible d'écrire dans %s : %s"
+
+msgid "Left"
+msgstr "Gauche"
+
+msgid "Joe's Calibrage"
+msgstr "Joe's Calibrage"
+
+msgid "Loaded defaults for missing calibration files."
+msgstr "Valeurs par défaut chargées pour les fichiers de calibration manquants."
+
+msgid "Mirror path too long."
+msgstr "Chemin miroir trop long."
+
+msgid "Missing calibration capture."
+msgstr "Capture de calibration manquante."
+
+msgid "Missing config text."
+msgstr "Texte de configuration manquant."
+
+msgid "Move the stick farther in every direction."
+msgstr "Déplacez le stick plus loin dans toutes les directions."
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "No analog stick found."
+msgstr "Aucun stick analogique trouvé."
+
+msgid "No calibration backups found."
+msgstr "Aucune sauvegarde de calibration trouvée."
+
+msgid "No input"
+msgstr "Aucune entrée"
+
+msgid "Not enough center samples."
+msgstr "Pas assez d'échantillons au centre."
+
+msgid "Not enough movement samples."
+msgstr "Pas assez d'échantillons de mouvement."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Path too long: %s"
+msgstr "Chemin trop long : %s"
+
+msgid "Platform: %s (%s)"
+msgstr "Plateforme : %s (%s)"
+
+msgid "Profile JSON too large."
+msgstr "Fichier JSON de profil trop volumineux."
+
+msgid "Profile path too long."
+msgstr "Chemin du profil trop long."
+
+msgid "Quit"
+msgstr "Quitter"
+
+msgid "Range captured. Press A."
+msgstr "Plage capturée. Appuyez sur A."
+
+msgid "Raw stick stream unavailable."
+msgstr "Flux brut du stick indisponible."
+
+msgid "Raw: %s"
+msgstr "Brut : %s"
+
+msgid "Raw: L %s  R %s"
+msgstr "Brut : G %s  D %s"
+
+msgid "Refusing to save invalid calibration values."
+msgstr "Refus d'enregistrer des valeurs de calibration invalides."
+
+msgid "Release the stick and keep it centered, then press Y."
+msgstr "Relâchez le stick et maintenez-le centré, puis appuyez sur Y."
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Restore"
+msgstr "Restaurer"
+
+msgid "Restore Backup"
+msgstr "Restaurer la sauvegarde"
+
+msgid "Restore path too long."
+msgstr "Chemin de restauration trop long."
+
+msgid "Restore the first-run backups for both sticks?"
+msgstr "Restaurer les sauvegardes initiales pour les deux sticks ?"
+
+msgid "Right"
+msgstr "Droite"
+
+msgid "Rotate fully around the edge, then press A."
+msgstr "Faites un tour complet le long du bord, puis appuyez sur A."
+
+msgid "Runtime: %s"
+msgstr "Exécution : %s"
+
+msgid "SD mirror: %s"
+msgstr "Miroir SD : %s"
+
+msgid "SDL axis"
+msgstr "Axe SDL"
+
+msgid "SDL: %s   platform: %s"
+msgstr "SDL : %s   plateforme : %s"
+
+msgid "SDL: %s   platform: %s   joy: %s"
+msgstr "SDL : %s   plateforme : %s   manette : %s"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Select"
+msgstr "Sélectionner"
+
+msgid "Stick"
+msgstr "Stick"
+
+msgid "Test Stick"
+msgstr "Tester le stick"
+
+msgid "Test Sticks"
+msgstr "Tester les sticks"
+
+msgid "Values"
+msgstr "Valeurs"
+
+msgid "View Values"
+msgstr "Voir les valeurs"
+
+msgid "X: min=%d  zero=%d  max=%d"
+msgstr "X : min=%d  zéro=%d  max=%d"
+
+msgid "Y: min=%d  zero=%d  max=%d"
+msgstr "Y : min=%d  zéro=%d  max=%d"
+
+msgid "calibrated"
+msgstr "calibré"
+
+msgid "default"
+msgstr "par défaut"
+
+msgid "evdev capture is only available on the device"
+msgstr "la capture evdev est uniquement disponible sur l'appareil"
+
+msgid "live"
+msgstr "en direct"
+
+msgid "range x:%d-%d y:%d-%d"
+msgstr "plage x:%d-%d y:%d-%d"
+
+msgid "raw %d,%d"
+msgstr "brut %d,%d"
+
+msgid "raw (uncalibrated)"
+msgstr "brut (non calibré)"
+
+msgid "samples:%d  center:%d"
+msgstr "échantillons : %d  centre : %d"
+
+msgid "saved"
+msgstr "enregistré"
+
+msgid "unavailable"
+msgstr "indisponible"

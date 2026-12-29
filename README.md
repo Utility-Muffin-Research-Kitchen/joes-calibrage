@@ -55,11 +55,11 @@ Footer: **A** select / save, **B** back / cancel.
 
 ## Localization
 
-The UI and engine messages are fully translated to Simplified Chinese, using
+The UI and engine messages are translated to Simplified Chinese and French, using
 the same i18n shape as [Thing-File](../../Thing-File): English strings are the
-keys (`T("Calibrate")` in the sources), `i18n/zh_CN.po` is the single source of
+keys (`T("Calibrate")` in the sources), `i18n/<lang>.po` is the single source of
 truth, and `make i18n-build` converts it to the TSV table the app loads
-(`build/i18n/zh_CN.tsv`, staged into the pak's `res/i18n/` by
+(`build/i18n/<lang>.tsv`, staged into the pak's `res/i18n/` by
 `make package-mlp1`).
 
 At startup the language is resolved from `$UMRK_LANGUAGE`, falling back to
