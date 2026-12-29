@@ -78,6 +78,7 @@ static void test_load_and_lookup(void)
         "NoTabNoVal\n"                  /* no tab: refused */
         "Dup\t甲\n"
         "Dup\t乙\n"                     /* duplicate: key falls back to English */
+        "Dup\t丙\n"                     /* and stays there */
         "Left\t左\n"
         "Right\t右\r\n"                 /* CRLF tolerated */
         "Center reset.%s%s\t已重置摇杆中心。%s%s\n");
@@ -131,6 +132,7 @@ static void test_language_fallback_chain(void)
     CHECK(strcmp(jc_i18n_language(), "en") == 0);
 
     /* JAWAKA_LANGUAGE is honored when UMRK_LANGUAGE is absent. */
+    unsetenv("UMRK_LANGUAGE");
     setenv("JAWAKA_LANGUAGE", "zh_CN", 1);
     jc_i18n_init();
     CHECK(strcmp(jc_i18n_language(), "zh_CN") == 0);
