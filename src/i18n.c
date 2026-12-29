@@ -128,6 +128,16 @@ static bool entry_add(const char *key, const char *val)
     return true;
 }
 
+static void entry_remove(const char *key)
+{
+    int index = entry_find(key);
+    if (index < 0)
+        return;
+    free(g_entries[index].key);
+    free(g_entries[index].val);
+    g_entries[index] = g_entries[--g_count];
+}
+
 static bool language_tag_valid(const char *lang)
 {
     if (!lang || !lang[0])
@@ -280,6 +290,7 @@ static bool load_tsv(const char *path, const char *lang)
                             skipped++;
                     } else {
                         /* ambiguous duplicate: this key falls back to English */
+                        entry_remove(key);
                         skipped++;
                     }
                 } else {
